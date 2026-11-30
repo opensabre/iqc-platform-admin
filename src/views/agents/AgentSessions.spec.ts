@@ -49,6 +49,9 @@ describe("agent session history", () => {
     input.value = "售后"; input.dispatchEvent(new Event("input")); await settle();
     [...host.querySelectorAll("button")].find(b => b.textContent === "查询")!.click(); await settle();
     expect(listAgentSessions).toHaveBeenLastCalledWith("agent-1", expect.objectContaining({ title: "售后", current: 1 }));
+    input.value = "尚未提交"; input.dispatchEvent(new Event("input")); await settle();
+    [...host.querySelectorAll("button")].find(b => b.textContent === "刷新结果")!.click(); await settle();
+    expect(listAgentSessions).toHaveBeenLastCalledWith("agent-1", expect.objectContaining({ title: "售后", current: 1 }));
     expect(host.textContent).not.toContain("删除"); expect(getAgentSession).not.toHaveBeenCalled();
   });
   it("ignores an older agent's delayed response", async () => {

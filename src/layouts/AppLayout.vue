@@ -41,6 +41,7 @@ const menuItems: MenuItem[] = [
     { key: "agents-list", path: "/agents", label: "智能体列表", permission: "iqc:agent:view" },
     { key: "agent-applications", path: "/agent-applications", label: "接入应用", permission: "iac:consumer:list" },
     { key: "agent-sessions", path: "/agent-sessions", label: "智能体会话", permission: "iqc:agent:view" },
+    { key: "agent-integrations", path: "/agent-integrations", label: "第三方智能体接入", permission: "iqc:agent:view" },
     { key: "agent-skills", path: "/agent-skills", label: "Skills 管理", permission: "iqc:skill:view" },
     { key: "agent-models", path: "/agent-models", label: "模型管理", permission: "iqc:model:view" },
     { key: "agent-mcps", path: "/agent-mcps", label: "MCP 工具管理", permission: "iqc:mcp:view" },
@@ -61,7 +62,7 @@ const routePaths = new Set(router.getRoutes().map((record) => `/${String(record.
 const canonicalLabels: Record<string, string> = {
   "/dashboard": "睿检总览", "/profile": "个人中心", "/conversations/api": "接口对接", "/conversations/list": "会话列表", "/conversations/upload": "文本上传",
   "/tasks": "任务中心", "/labels/tree": "标签树", "/labels/collections": "标签集合", "/labels/candidates": "候选标签", "/results": "结果中心", "/agents": "智能体列表", "/agent-models": "模型配置",
-  "/agent-sessions": "智能体会话", "/agent-applications": "接入应用",
+  "/agent-sessions": "智能体会话", "/agent-applications": "接入应用", "/agent-integrations": "第三方智能体接入",
   "/agent-mcps": "MCP 工具管理", "/agent-skills": "Skills 管理", "/rules/library": "规则库", "/rules/conversation": "会话规则",
   "/rules/sets": "规则集", "/rules/test-center": "测试中心", "/rules/approvals": "审批与发布",
   "/templates": "模板中心", "/settings": "系统设置", "/audit-logs": "操作日志",
@@ -84,7 +85,13 @@ function fromAuthorized(item: AuthorizedMenu): MenuItem | null {
   const path = localPath(item.href);
   const isMenu = item.type === "MENU" || children.length > 0;
   if (!isMenu || (!path && children.length === 0)) return null;
-  const agentPaths = ["/agents", "/agent-sessions", "/agent-applications", "/agent-models", "/agent-mcps", "/agent-skills"];
+  const agentPaths = ["/agents", "/agent-sessions", "/agent-applications", "/agent-models", "/agent-mcps", "/agent-skills", "/agent-integrations"];
+  if (children.some(child => child.path === "/agents")) {
+    const agentItems = menuItems.find(menu => menu.key === "agents")?.children ?? [];
+    for (const item of agentItems.filter(item => item.key === "agent-sessions" || item.key === "agent-integrations")) {
+      if (!children.some(child => child.path === item.path)) children.push(item);
+    }
+  }
   const agentMenu = children.some(child => agentPaths.includes(child.path || ""));
   if (agentMenu) {
     children.sort((a, b) => (agentPaths.indexOf(a.path || "") + 1 || 99) - (agentPaths.indexOf(b.path || "") + 1 || 99));
@@ -117,17 +124,17 @@ const visibleMenuItems = computed(() => {
 });
 
 const expandedKeys = ref<string[]>([]);
+try { expandedKeys.value = JSON.parse(localStorage.getItem("iqc-menu-expanded") || "[]"); } catch { expandedKeys.value = []; }
 function isActive(item: MenuItem) { return Boolean(item.path && (route.path === item.path || route.path.startsWith(`${item.path}/`))); }
 function toggle(item: MenuItem) {
   const key = item.key;
   expandedKeys.value = expandedKeys.value.includes(key) ? expandedKeys.value.filter((value) => value !== key) : [...expandedKeys.value, key];
   localStorage.setItem("iqc-menu-expanded", JSON.stringify(expandedKeys.value));
 }
-watch(() => route.path, () => {
+watch([() => route.path, visibleMenuItems], () => {
   const active = visibleMenuItems.value.find((item) => item.children?.some(isActive));
   if (active && !expandedKeys.value.includes(active.key)) expandedKeys.value = [...expandedKeys.value, active.key];
 }, { immediate: true });
-try { expandedKeys.value = JSON.parse(localStorage.getItem("iqc-menu-expanded") || "[]"); } catch { expandedKeys.value = []; }
 
 const pageTitle = computed(() => canonicalLabels[route.path] || (route.meta.title as string) || "睿检总览");
 const LOGOUT_SESSION_SETTLE_DELAY_MS = 400;
