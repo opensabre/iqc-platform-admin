@@ -9,7 +9,7 @@ function statusLabel(status: string) {
 </script>
 
 <template>
-  <a-descriptions size="small" :column="2" bordered>
+  <a-descriptions size="small" :column="{ xs: 1, sm: 2 }" bordered>
     <a-descriptions-item label="请求 ID" :span="2">{{ execution.requestId }}</a-descriptions-item>
     <a-descriptions-item label="调用方">{{ execution.caller }}</a-descriptions-item>
     <a-descriptions-item label="来源">{{ execution.source === "INTERNAL" ? "内部服务" : execution.source === "API" ? "外部应用" : "测试聊天" }}</a-descriptions-item>
@@ -22,12 +22,22 @@ function statusLabel(status: string) {
     <a-descriptions-item label="Token（输入 / 输出）">{{ execution.inputTokens ?? "—" }} / {{ execution.outputTokens ?? "—" }}</a-descriptions-item>
     <a-descriptions-item v-if="execution.errorCode" label="错误码" :span="2">{{ execution.errorCode }}</a-descriptions-item>
   </a-descriptions>
-  <a-list v-if="execution.steps.length" size="small" :data-source="execution.steps">
-    <template #renderItem="{ item }">
-      <a-list-item>
-        <span>{{ item.type === "TOOL" ? "工具" : item.type === "MCP" ? "MCP" : "模型" }} · {{ item.name }}</span>
-        <span>{{ statusLabel(item.status) }} · {{ item.durationMs }} ms<span v-if="item.errorCode"> · {{ item.errorCode }}</span></span>
-      </a-list-item>
-    </template>
-  </a-list>
+  <ol v-if="execution.steps.length" class="execution-steps" aria-label="执行步骤">
+    <li v-for="(step, index) in execution.steps" :key="index">
+      <div class="step-title">
+        <strong>{{ step.type === "TOOL" ? "工具" : step.type === "MCP" ? "MCP" : step.type === "MODEL" ? "模型" : step.type }} · {{ step.name }}</strong>
+        <a-tag :color="step.status === 'FAILED' ? 'error' : step.status === 'SUCCEEDED' ? 'success' : 'processing'">{{ statusLabel(step.status) }}</a-tag>
+      </div>
+      <div class="step-meta">开始于 +{{ step.startedAfterMs }} ms · 耗时 {{ step.durationMs }} ms<span v-if="step.errorCode"> · {{ step.errorCode }}</span></div>
+    </li>
+  </ol>
+  <p v-else class="step-meta">此调用没有记录执行步骤</p>
 </template>
+
+<style scoped>
+.execution-steps { margin: 12px 0 0; padding-inline-start: 24px; }
+.execution-steps li { padding: 8px 0; border-bottom: 1px solid rgba(127,127,127,.2); }
+.execution-steps li:last-child { border-bottom: 0; }
+.step-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+.step-meta { font-size: 12px; color: var(--text-secondary, #666); margin-top: 4px; }
+</style>

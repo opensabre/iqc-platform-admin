@@ -59,7 +59,7 @@ async function lookupExecutions(page = 1) {
 
 const executionsById = computed(() => new Map(detail.value?.executions?.map(execution => [execution.requestId, execution])));
 const otherExecutions = computed(() => {
-  const linked = new Set(detail.value?.messages.map(turn => turn.requestId));
+  const linked = new Set(detail.value?.messages.filter(turn => turn.role === "assistant").map(turn => turn.requestId));
   return detail.value?.executions?.filter(execution => !linked.has(execution.requestId)) ?? [];
 });
 let listGeneration = 0, detailGeneration = 0;
@@ -85,6 +85,11 @@ function search() {
     agentId: selectedAgentId.value,
     title: title.value.trim() || undefined,
     owner: owner.value.trim() || undefined,
+    sessionId: sessionId.value.trim() || undefined,
+    caller: caller.value.trim() || undefined,
+    source: source.value,
+    versionNo: versionNo.value,
+    executionStatus: executionStatus.value,
     startedFrom: startedFrom.value || undefined,
     startedTo: startedTo.value || undefined,
   };
@@ -169,18 +174,18 @@ watch(() => [props.open, props.agentId], () => {
       <a-pagination v-if="executionTotal > 10" :current="executionPage" :total="executionTotal" :page-size="10"
         :show-size-changer="false" @change="lookupExecutions" />
     </section>
-    <a-modal v-model:open="detailOpen" :title="detail?.session.title || '会话详情'" :footer="null" width="min(800px, 94vw)">
+    <a-modal v-model:open="detailOpen" :title="detail?.session.title || '会话详情'" :footer="null" width="min(920px, 94vw)">
       <a-spin :spinning="detailLoading">
         <template v-if="detail">
           <p class="session-help">{{embedded ? agentName(detail.session.agentId) : props.agentName}} · {{detail.session.owner}} · V{{detail.session.versionNo}} · {{sourceName(detail.session.source)}}</p>
           <a-empty v-if="!detail.messages.length" description="此会话暂无消息" />
-          <div v-else class="session-messages">
-            <article v-for="(turn,index) in detail.messages" :key="index" class="session-message">
-              <div><strong>{{turn.role === 'user' ? '用户' : '智能体'}}</strong><span class="message-time">{{time(turn.time)}}</span></div>
-              <p>{{turn.content}}</p>
+          <div v-else class="session-messages" role="region" aria-label="会话消息" tabindex="0">
+            <article v-for="(turn,index) in detail.messages" :key="index" class="session-message" :class="{ 'session-message--user': turn.role === 'user' }">
+              <div class="message-heading"><strong>{{turn.role === 'user' ? '用户' : '智能体'}}</strong><span class="message-time">{{time(turn.time)}}</span></div>
+              <p class="message-bubble">{{turn.content}}</p>
               <div v-if="turn.role === 'assistant'" class="session-help">{{turn.model || '模型未返回名称'}}<span v-if="turn.latencyMillis != null"> · {{turn.latencyMillis}} ms</span><span v-if="turn.calledTools?.length"> · 工具：{{turn.calledTools.join('、')}}</span></div>
-              <details v-if="turn.requestId && executionsById.has(turn.requestId)">
-                <summary>执行明细</summary>
+              <details v-if="turn.role === 'assistant' && turn.requestId && executionsById.has(turn.requestId)" class="message-execution">
+                <summary>模型调用与执行步骤</summary>
                 <AgentExecutionDetails :execution="executionsById.get(turn.requestId)!" />
               </details>
             </article>
@@ -198,5 +203,16 @@ watch(() => [props.open, props.agentId], () => {
 </template>
 
 <style scoped>
-.session-help{color:var(--text-secondary,#666);font-size:13px}.session-filters{margin-bottom:16px}.session-filters label{display:flex;align-items:center;gap:8px}.session-filters input[type=datetime-local]{padding:4px 8px;border:1px solid #d9d9d9;border-radius:6px;background:transparent;color:inherit}.session-messages{max-height:65vh;overflow:auto}.session-message{padding:16px 0;border-bottom:1px solid #eee}.session-message p{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}.message-time{margin-left:12px;color:#888;font-size:12px}
+.session-help{color:var(--text-secondary,#666);font-size:13px}.session-filters{margin-bottom:16px}.session-filters label{display:flex;align-items:center;gap:8px}.session-filters input[type=datetime-local]{padding:4px 8px;border:1px solid #d9d9d9;border-radius:6px;background:transparent;color:inherit}
+.session-messages { display: flex; flex-direction: column; gap: 20px; max-height: 65vh; overflow: auto; padding: 18px; background: var(--layout-bg, rgba(127,127,127,.08)); border-radius: 12px; }
+.session-message { min-width: 0; width: min(90%, 720px); }
+.session-message--user { align-self: flex-end; display: flex; flex-direction: column; align-items: flex-end; }
+.message-heading { display: flex; gap: 10px; align-items: baseline; }
+.message-time { color: var(--text-secondary, #666); font-size: 12px; }
+.message-bubble { white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0; padding: 12px 16px; line-height: 1.65; border-radius: 4px 14px 14px; background: var(--card-bg, rgba(127,127,127,.09)); max-width: 100%; }
+.session-message--user .message-bubble { border-radius: 14px 4px 14px 14px; background: rgba(22,119,255,.12); }
+.message-execution { margin-top: 8px; padding: 8px 12px; border: 1px solid rgba(127,127,127,.25); border-radius: 10px; overflow-wrap: anywhere; }
+.message-execution summary { cursor: pointer; font-weight: 600; }
+.message-execution[open] summary { margin-bottom: 10px; }
+@media (max-width: 600px) { .session-messages { padding: 10px; } .session-message { width: 100%; } }
 </style>
