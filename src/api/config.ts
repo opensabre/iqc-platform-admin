@@ -40,6 +40,14 @@ export const createMcpServer = (data: IqcMcpServerRequest) => http.post<IqcMcpSe
 export const updateMcpServer = (id: string, data: IqcMcpServerRequest) => http.put<IqcMcpServer>(`/iac/agent-assets/mcps/${id}`, data).then((response) => response.data);
 export const enableMcpServer = (id: string) => http.post<IqcMcpServer>(`/iac/agent-assets/mcps/${id}/enable`).then((response) => response.data);
 export const disableMcpServer = (id: string) => http.post<IqcMcpServer>(`/iac/agent-assets/mcps/${id}/disable`).then((response) => response.data);
+export interface ModelAttemptStats {
+  route: "primary" | "fallback";
+  outcome: "success" | "error" | "empty";
+  count: number;
+  meanMillis: number;
+}
+export const getModelAttemptStats = () =>
+  http.get<ModelAttemptStats[]>("/iac/agent-assets/models/monitoring").then(response => response.data);
 export const listModelProfiles = () => http.get<IqcModelProfile[]>("/iac/agent-assets/models").then((response) => response.data);
 export const createModelProfile = (data:IqcModelProfileRequest) => http.post<IqcModelProfile>("/iac/agent-assets/models", data).then((response) => response.data);
 export const updateModelProfile = (id:string,data:IqcModelProfileRequest) => http.put<IqcModelProfile>(`/iac/agent-assets/models/${id}`,data).then((response) => response.data);

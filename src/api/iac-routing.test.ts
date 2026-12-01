@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import http from "./http";
-import { listAgents, listAgentVersions, listModelProfiles, listMcpServers, listSkills, getAgentVersionEffect, listRules } from "./config";
+import { listAgents, listAgentVersions, listModelProfiles, getModelAttemptStats, listMcpServers, listSkills, getAgentVersionEffect, listRules } from "./config";
 import { queryAgentSessions, listAgentSessions, getAgentSession } from "./agent-sessions";
 vi.mock("./http", () => ({ default: { get: vi.fn().mockResolvedValue({ data: [] }) } }));
 
 describe("existing frontend routes to each backend owner", () => {
   beforeEach(() => vi.clearAllMocks());
   it("queries IAC capabilities through the existing frontend", async () => {
-    await listAgents(); await listAgentVersions("a"); await listModelProfiles(); await listMcpServers(); await listSkills();
+    await listAgents(); await listAgentVersions("a"); await listModelProfiles(); await getModelAttemptStats(); await listMcpServers(); await listSkills();
     expect(vi.mocked(http.get).mock.calls.map(call => call[0])).toEqual([
-      "/iac/config/agents", "/iac/config/agents/a/versions", "/iac/agent-assets/models", "/iac/agent-assets/mcps", "/iac/agent-assets/skills",
+      "/iac/config/agents", "/iac/config/agents/a/versions", "/iac/agent-assets/models", "/iac/agent-assets/models/monitoring", "/iac/agent-assets/mcps", "/iac/agent-assets/skills",
     ]);
   });
   it("queries global and agent-specific histories through IAC", async () => {

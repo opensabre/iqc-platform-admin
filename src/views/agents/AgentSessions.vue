@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { message } from "ant-design-vue";
-import { getAgentSession, listAgentSessions, queryAgentSessions, queryAgentExecutions, type AgentExecution, type AgentSession, type AgentSessionDetail } from "@/api/agent-sessions";
+import { getAgentSession, listAgentSessions, queryAgentSessions, queryAgentExecutions, type AgentExecution, type AgentSession, type AgentSessionDetail, type AgentSessionFilters } from "@/api/agent-sessions";
 
 import AgentExecutionDetails from "./AgentExecutionDetails.vue";
 import { listAgents, type QualityAgent } from "@/api/config";
@@ -63,20 +63,16 @@ const otherExecutions = computed(() => {
   return detail.value?.executions?.filter(execution => !linked.has(execution.requestId)) ?? [];
 });
 let listGeneration = 0, detailGeneration = 0;
-const pagination = computed(() => ({ current: current.value, pageSize: size.value, total: total.value, showSizeChanger: false }));
+let appliedFilters: Omit<AgentSessionFilters, "current" | "size"> = {};
+const pagination = computed(() => ({ current: current.value, pageSize: size.value, total: total.value, showSizeChanger: true, pageSizeOptions: ["10", "20", "50"] }));
 const time = (value?: string) => value ? value.replace("T", " ") : "—";
 async function load() {
   const token = ++listGeneration;
   loading.value = true;
   try {
-    const filters = {
-      current: current.value, size: size.value, title: title.value.trim() || undefined, owner: owner.value.trim() || undefined,
-      sessionId: sessionId.value.trim() || undefined, caller: caller.value.trim() || undefined,
-      source: source.value, executionStatus: executionStatus.value, versionNo: versionNo.value ?? undefined,
-      startedFrom: startedFrom.value || undefined, startedTo: startedTo.value || undefined,
-    };
+    const filters = { ...appliedFilters, current: current.value, size: size.value };
     const page = props.embedded
-      ? await queryAgentSessions({ ...filters, agentId: selectedAgentId.value })
+      ? await queryAgentSessions(filters)
       : await listAgentSessions(props.agentId!, filters);
     if (token !== listGeneration) return;
     records.value = page.records; total.value = page.total;
@@ -85,14 +81,27 @@ async function load() {
 }
 function search() {
   if (startedFrom.value && startedTo.value && startedFrom.value > startedTo.value) { message.warning("开始时间不能晚于结束时间"); return; }
-  current.value = 1; void load();
+  appliedFilters = {
+    agentId: selectedAgentId.value,
+    title: title.value.trim() || undefined,
+    owner: owner.value.trim() || undefined,
+    startedFrom: startedFrom.value || undefined,
+    startedTo: startedTo.value || undefined,
+  };
+  current.value = 1;
+  void load();
 }
 function reset() {
   selectedAgentId.value = undefined; title.value = ""; owner.value = ""; startedFrom.value = ""; startedTo.value = "";
   sessionId.value = ""; caller.value = ""; source.value = undefined; versionNo.value = undefined; executionStatus.value = undefined;
   search();
 }
-function changePage(page: { current?: number }) { current.value = page.current || 1; void load(); }
+function changePage(page: { current?: number; pageSize?: number }) {
+  const nextSize = page.pageSize ?? size.value;
+  current.value = nextSize === size.value ? page.current ?? 1 : 1;
+  size.value = nextSize;
+  void load();
+}
 async function showDetail(session: AgentSession) {
   const token = ++detailGeneration;
   detail.value = undefined; detailOpen.value = true; detailLoading.value = true;
@@ -130,7 +139,7 @@ watch(() => [props.open, props.agentId], () => {
       <a-select v-model:value="executionStatus" :options="statusOptions" allow-clear placeholder="执行结果" style="width:150px" @change="search" />
       <label>开始时间 <input v-model="startedFrom" type="datetime-local" aria-label="开始时间起点" /></label>
       <label>至 <input v-model="startedTo" type="datetime-local" aria-label="开始时间终点" /></label>
-      <a-button type="primary" @click="search">查询</a-button><a-button @click="reset">重置</a-button>
+      <a-button type="primary" @click="search">查询</a-button><a-button @click="reset">重置</a-button><a-button :loading="loading" @click="load">刷新结果</a-button>
     </a-space>
     <a-table :data-source="records" :loading="loading" :pagination="pagination" row-key="id" :scroll="{x:850}" @change="changePage">
       <a-table-column v-if="embedded" title="智能体" :width="160"><template #default="{record}">{{agentName(record.agentId)}}</template></a-table-column>
@@ -163,12 +172,13 @@ watch(() => [props.open, props.agentId], () => {
     <a-modal v-model:open="detailOpen" :title="detail?.session.title || '会话详情'" :footer="null" width="min(800px, 94vw)">
       <a-spin :spinning="detailLoading">
         <template v-if="detail">
-          <p class="session-help">{{detail.session.owner}} · V{{detail.session.versionNo}} · {{sourceName(detail.session.source)}}</p>
-          <div class="session-messages">
+          <p class="session-help">{{embedded ? agentName(detail.session.agentId) : props.agentName}} · {{detail.session.owner}} · V{{detail.session.versionNo}} · {{sourceName(detail.session.source)}}</p>
+          <a-empty v-if="!detail.messages.length" description="此会话暂无消息" />
+          <div v-else class="session-messages">
             <article v-for="(turn,index) in detail.messages" :key="index" class="session-message">
               <div><strong>{{turn.role === 'user' ? '用户' : '智能体'}}</strong><span class="message-time">{{time(turn.time)}}</span></div>
               <p>{{turn.content}}</p>
-              <div v-if="turn.role === 'assistant'" class="session-help">{{turn.model || '模型未返回名称'}} · {{turn.latencyMillis}} ms<span v-if="turn.calledTools?.length"> · 工具：{{turn.calledTools.join('、')}}</span></div>
+              <div v-if="turn.role === 'assistant'" class="session-help">{{turn.model || '模型未返回名称'}}<span v-if="turn.latencyMillis != null"> · {{turn.latencyMillis}} ms</span><span v-if="turn.calledTools?.length"> · 工具：{{turn.calledTools.join('、')}}</span></div>
               <details v-if="turn.requestId && executionsById.has(turn.requestId)">
                 <summary>执行明细</summary>
                 <AgentExecutionDetails :execution="executionsById.get(turn.requestId)!" />
