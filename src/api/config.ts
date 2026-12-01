@@ -79,3 +79,25 @@ export const createRuleSet = (data:QualityRuleSetRequest) => http.post<QualityRu
 export const submitRuleSet = (id:string) => http.post<QualityRuleSet>(`/iqc/config/rule-sets/${id}/submit`).then(response=>response.data);
 export const approveRuleSet = (id:string) => http.post<QualityRuleSet>(`/iqc/config/rule-sets/${id}/approve`).then(response=>response.data);
 export const rejectRuleSet = (id:string) => http.post<QualityRuleSet>(`/iqc/config/rule-sets/${id}/reject`).then(response=>response.data);
+
+export interface RuntimeMonitoringRow {
+  asset: string;
+  version: string;
+  stats: Partial<Record<"count" | "success" | "inputTokens" | "outputTokens" | "meanMillis" | "p95Millis" | "completeUsage" | "attempts" | "fallback", number>>;
+}
+
+export interface RuntimeMonitoringReport {
+  rows: RuntimeMonitoringRow[];
+  points: Array<{ time: number; value: number | null }>;
+}
+
+export interface RuntimeMonitoringFilters {
+  kind: "model" | "agent";
+  window: "1h" | "24h" | "7d";
+  source: "business" | "debug" | "connection" | "all";
+  trend: "count" | "tokens" | "p95Millis";
+}
+
+export const getRuntimeMonitoring = (params: RuntimeMonitoringFilters) =>
+  http.get<RuntimeMonitoringReport>("/iac/agent-assets/models/monitoring", { params: { view: "runtime", ...params } })
+    .then(response => response.data);
