@@ -67,15 +67,26 @@ describe("agent session history", () => {
     const session = { id: "session-1", agentId: "agent-1", versionNo: 2, title: "Stored chat", source: "TEST", owner: "alice", messageCount: 2, createdTime: "2026-11-17T10:00:00", lastMessageTime: "2026-11-17T10:01:00" };
     vi.mocked(listAgentSessions).mockResolvedValue({ records: [session], current: 1, size: 10, total: 1 });
     vi.mocked(getAgentSession).mockResolvedValue({ session, messages: [
-      { role: "user", content: "<script>unsafe</script>", time: session.createdTime },
-      { role: "assistant", content: "Stored reply", time: session.lastMessageTime, model: "model-a", latencyMillis: 25, calledTools: ["lookup"] },
-    ] });
+      { role: "user", content: "<script>unsafe</script>", time: session.createdTime, requestId: "req-chat" },
+      { role: "assistant", content: "Stored reply", time: session.lastMessageTime, model: "model-a", latencyMillis: 25, calledTools: ["lookup"], requestId: "req-chat" },
+    ], executions: [{
+      requestId: "req-chat", caller: "alice", source: "TEST", status: "SUCCEEDED", startedTime: session.createdTime,
+      inputTokens: 8, outputTokens: 0, steps: [
+        { type: "MODEL", name: "primary-model", status: "FAILED", errorCode: "TIMEOUT", startedAfterMs: 0, durationMs: 12 },
+        { type: "MODEL", name: "model-a", status: "SUCCEEDED", startedAfterMs: 12, durationMs: 13 },
+      ],
+    }] });
     mount(); open.value = true; await settle();
     [...host.querySelectorAll("button")].find(b => b.textContent === "查看消息")!.click(); await settle();
     expect(getAgentSession).toHaveBeenCalledWith("agent-1", "session-1");
     expect(host.textContent).toContain("Stored reply"); expect(host.textContent).toContain("model-a");
     expect(host.textContent).toContain("lookup"); expect(host.textContent).toContain("25 ms");
     expect(host.textContent).toContain("<script>unsafe</script>"); expect(host.querySelector("script")).toBeNull();
+    expect(host.querySelector(".session-message--user")?.querySelector("details")).toBeNull();
+    expect(host.querySelectorAll(".message-execution")).toHaveLength(1);
+    const steps = host.querySelectorAll(".execution-steps li");
+    expect(steps[0].textContent).toContain("TIMEOUT");
+    expect(steps[1].textContent).toContain("+12 ms");
   });
 
   it("queries all permitted agents from the dedicated page and filters by agent", async () => {
