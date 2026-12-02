@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { message } from "ant-design-vue";
-import { getAgentSession, listAgentSessions, queryAgentSessions, queryAgentExecutions, type AgentExecution, type AgentSession, type AgentSessionDetail, type AgentSessionFilters } from "@/api/agent-sessions";
+import { getAgentSession, listAgentSessions, queryAgentSessions, type AgentSession, type AgentSessionDetail, type AgentSessionFilters } from "@/api/agent-sessions";
 
 import AgentExecutionDetails from "./AgentExecutionDetails.vue";
 import { listAgents, type QualityAgent } from "@/api/config";
@@ -23,40 +23,6 @@ const sourceName = (value: string) => sourceOptions.find(option => option.value 
 const current = ref(1), size = ref(10), total = ref(0);
 const records = ref<AgentSession[]>([]), loading = ref(false), detailLoading = ref(false);
 const detail = ref<AgentSessionDetail>(), detailOpen = ref(false);
-const view = ref("sessions");
-const requestId = ref(""), taskId = ref(""), executionPage = ref(1), executionTotal = ref(0);
-const executionResults = ref<AgentExecution[]>([]), executionLoading = ref(false), executionSearched = ref(false);
-let executionGeneration = 0;
-
-async function lookupExecutions(page = 1) {
-  if (!requestId.value.trim() && !taskId.value.trim()) {
-    message.warning("请输入请求 ID 或任务标识");
-    return;
-  }
-  const generation = ++executionGeneration;
-  executionLoading.value = true;
-  try {
-    const result = await queryAgentExecutions({
-      requestId: requestId.value.trim() || undefined, businessReference: taskId.value.trim() || undefined,
-      current: page, size: 10,
-    });
-    if (generation !== executionGeneration) return;
-    executionResults.value = result.records;
-    executionPage.value = result.current;
-    executionTotal.value = result.total;
-    executionSearched.value = true;
-  } catch {
-    if (generation === executionGeneration) {
-      executionResults.value = [];
-      executionTotal.value = 0;
-      executionSearched.value = false;
-      message.error("执行明细查询失败");
-    }
-  } finally {
-    if (generation === executionGeneration) executionLoading.value = false;
-  }
-}
-
 const executionsById = computed(() => new Map(detail.value?.executions?.map(execution => [execution.requestId, execution])));
 const otherExecutions = computed(() => {
   const linked = new Set(detail.value?.messages.filter(turn => turn.role === "assistant").map(turn => turn.requestId));
@@ -128,11 +94,6 @@ watch(() => [props.open, props.agentId], () => {
 
 <template>
   <component :is="embedded ? 'section' : 'a-drawer'" v-bind="embedded ? {} : { open, title: `会话管理 · ${props.agentName}`, width: 'min(1100px, 95vw)' }" @close="emit('update:open', false)">
-    <a-radio-group v-if="embedded" v-model:value="view" class="session-view-switch">
-      <a-radio-button value="sessions">会话</a-radio-button>
-      <a-radio-button value="execution">按标识查询执行</a-radio-button>
-    </a-radio-group>
-    <section v-if="view === 'sessions'">
     <div class="session-filters session-filters--sessions">
       <a-select v-if="embedded" v-model:value="selectedAgentId" class="session-filter-control" allow-clear show-search option-filter-prop="label" placeholder="全部智能体" :options="agents.map(agent => ({ value: agent.id, label: agent.name }))" @change="search"/>
       <a-input v-model:value="title" class="session-filter-control" placeholder="会话标题" allow-clear @press-enter="search" />
@@ -157,23 +118,6 @@ watch(() => [props.open, props.agentId], () => {
       <a-table-column title="最后消息" :width="180"><template #default="{record}">{{time(record.lastMessageTime)}}</template></a-table-column>
       <a-table-column title="操作" :width="100"><template #default="{record}"><a-button type="link" @click="showDetail(record)">查看消息</a-button></template></a-table-column>
     </a-table>
-    </section>
-    <section v-else>
-      <div class="session-filters session-filters--execution">
-        <a-input v-model:value="requestId" class="session-filter-control" placeholder="请求 ID" allow-clear @press-enter="lookupExecutions()" />
-        <a-input v-model:value="taskId" class="session-filter-control" placeholder="任务标识" allow-clear @press-enter="lookupExecutions()" />
-        <div class="session-filter-actions"><a-button type="primary" :loading="executionLoading" @click="lookupExecutions()">查询</a-button></div>
-      </div>
-      <a-collapse v-if="executionResults.length">
-        <a-collapse-panel v-for="execution in executionResults" :key="execution.requestId"
-          :header="`${time(execution.startedTime)} · ${execution.requestId}`">
-          <AgentExecutionDetails :execution="execution" />
-        </a-collapse-panel>
-      </a-collapse>
-      <a-empty v-else-if="executionSearched && !executionLoading" description="未找到匹配的执行记录" />
-      <a-pagination v-if="executionTotal > 10" :current="executionPage" :total="executionTotal" :page-size="10"
-        :show-size-changer="false" @change="lookupExecutions" />
-    </section>
     <a-modal v-model:open="detailOpen" :title="detail?.session.title || '会话详情'" :footer="null" width="min(920px, 94vw)">
       <a-spin :spinning="detailLoading">
         <template v-if="detail">
@@ -203,7 +147,7 @@ watch(() => [props.open, props.agentId], () => {
 </template>
 
 <style scoped>
-.session-help{color:var(--text-secondary,#666);font-size:13px}.session-view-switch{margin-bottom:16px}.session-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px;align-items:center}.session-filter-control{width:100%;min-width:0}.session-date-filter{display:flex;align-items:center;gap:8px;min-width:0;color:var(--text-secondary,#666);font-size:13px}.session-date-filter span{flex:none}.session-date-filter input{box-sizing:border-box;width:100%;min-width:0;padding:4px 8px;border:1px solid #d9d9d9;border-radius:6px;background:transparent;color:inherit}.session-filter-actions{display:flex;flex-wrap:wrap;gap:8px}.session-filters--execution{grid-template-columns:repeat(2,minmax(0,1fr))}
+.session-help{color:var(--text-secondary,#666);font-size:13px}.session-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px;align-items:center}.session-filter-control{width:100%;min-width:0}.session-date-filter{display:flex;align-items:center;gap:8px;min-width:0;color:var(--text-secondary,#666);font-size:13px}.session-date-filter span{flex:none}.session-date-filter input{box-sizing:border-box;width:100%;min-width:0;padding:4px 8px;border:1px solid #d9d9d9;border-radius:6px;background:transparent;color:inherit}.session-filter-actions{display:flex;flex-wrap:wrap;gap:8px}
 .session-messages { display: flex; flex-direction: column; gap: 20px; max-height: 65vh; overflow: auto; padding: 18px; background: var(--layout-bg, rgba(127,127,127,.08)); border-radius: 12px; }
 .session-message { min-width: 0; width: min(90%, 720px); }
 .session-message--user { align-self: flex-end; display: flex; flex-direction: column; align-items: flex-end; }
@@ -215,5 +159,5 @@ watch(() => [props.open, props.agentId], () => {
 .message-execution summary { cursor: pointer; font-weight: 600; }
 .message-execution[open] summary { margin-bottom: 10px; }
 @media (max-width: 900px) { .session-filters { grid-template-columns: repeat(2,minmax(0,1fr)); } }
-@media (max-width: 600px) { .session-filters,.session-filters--execution { grid-template-columns: minmax(0,1fr); } .session-messages { padding: 10px; } .session-message { width: 100%; } }
+@media (max-width: 600px) { .session-filters { grid-template-columns: minmax(0,1fr); } .session-messages { padding: 10px; } .session-message { width: 100%; } }
 </style>
