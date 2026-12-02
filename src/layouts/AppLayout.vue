@@ -42,6 +42,7 @@ const menuItems: MenuItem[] = [
     { key: "agent-applications", path: "/agent-applications", label: "接入应用", permission: "iac:consumer:list" },
     { key: "agent-sessions", path: "/agent-sessions", label: "智能体会话", permission: "iqc:agent:view" },
     { key: "agent-integrations", path: "/agent-integrations", label: "智能体接入", permission: "iqc:agent:view" },
+    { key: "agent-prompts", path: "/agent-prompts", label: "提示词管理", permission: "iac:prompt:list" },
     { key: "agent-skills", path: "/agent-skills", label: "Skills 管理", permission: "iqc:skill:view" },
     { key: "agent-models", path: "/agent-models", label: "模型管理", permission: "iqc:model:view" },
     { key: "agent-mcps", path: "/agent-mcps", label: "MCP 工具管理", permission: "iqc:mcp:view" },
@@ -63,7 +64,7 @@ const canonicalLabels: Record<string, string> = {
   "/dashboard": "睿检总览", "/profile": "个人中心", "/conversations/api": "接口对接", "/conversations/list": "会话列表", "/conversations/upload": "文本上传",
   "/tasks": "任务中心", "/labels/tree": "标签树", "/labels/collections": "标签集合", "/labels/candidates": "候选标签", "/results": "结果中心", "/agents": "智能体列表", "/agent-models": "模型配置",
   "/agent-sessions": "智能体会话", "/agent-applications": "接入应用", "/agent-integrations": "智能体接入",
-  "/agent-mcps": "MCP 工具管理", "/agent-skills": "Skills 管理", "/rules/library": "规则库", "/rules/conversation": "会话规则",
+  "/agent-prompts": "提示词管理", "/agent-mcps": "MCP 工具管理", "/agent-skills": "Skills 管理", "/rules/library": "规则库", "/rules/conversation": "会话规则",
   "/rules/sets": "规则集", "/rules/test-center": "测试中心", "/rules/approvals": "审批与发布",
   "/templates": "模板中心", "/settings": "系统设置", "/audit-logs": "操作日志",
 };
@@ -85,7 +86,7 @@ function fromAuthorized(item: AuthorizedMenu): MenuItem | null {
   const path = localPath(item.href);
   const isMenu = item.type === "MENU" || children.length > 0;
   if (!isMenu || (!path && children.length === 0)) return null;
-  const agentPaths = ["/agents", "/agent-sessions", "/agent-applications", "/agent-models", "/agent-mcps", "/agent-skills", "/agent-integrations"];
+  const agentPaths = ["/agents", "/agent-sessions", "/agent-applications", "/agent-models", "/agent-mcps", "/agent-skills", "/agent-integrations", "/agent-prompts"];
   if (children.some(child => child.path === "/agents")) {
     const agentItems = menuItems.find(menu => menu.key === "agents")?.children ?? [];
     for (const item of agentItems.filter(item => item.key === "agent-sessions" || item.key === "agent-integrations")) {
