@@ -6,7 +6,10 @@ const { auth } = vi.hoisted(() => ({
   auth: {
     menus: [{
       id: "agents", name: "智能体管理", type: "MENU",
-      children: [{ id: "list", name: "智能体", href: "/iqc/agents", type: "MENU", perm: "iqc:agent:view" }],
+      children: [
+        { id: "list", name: "智能体", href: "/iqc/agents", type: "MENU", perm: "iqc:agent:view" },
+        { id: "prompts", name: "提示词管理", href: "/iqc/agent-prompts", type: "MENU", perm: "iac:prompt:list" },
+      ],
     }],
     permissionsReady: true,
     permissions: ["iqc:agent:view"],
@@ -17,7 +20,7 @@ vi.mock("@/stores/auth", () => ({ useAuthStore: () => reactive(auth) }));
 vi.mock("vue-router", () => ({
   useRoute: () => ({ path: "/agent-integrations", meta: {} }),
   useRouter: () => ({
-    getRoutes: () => ["/agents", "/agent-sessions", "/agent-integrations"].map(path => ({ path })),
+    getRoutes: () => ["/agents", "/agent-sessions", "/agent-integrations", "/agent-prompts"].map(path => ({ path })),
   }),
 }));
 
@@ -29,8 +32,12 @@ afterEach(() => {
   localStorage.clear();
 });
 
-it.each([true, false])("respects the existing agent permission (%s) for the session and integration links", async (authorized) => {
-  auth.permissions = authorized ? ["iqc:agent:view"] : [];
+it.each([[true, false], [false, true], [true, true], [false, false]])(
+  "gates agent links (%s) and the prompt library (%s) independently", async (authorized, promptAuthorized) => {
+  auth.permissions = [
+    ...(authorized ? ["iqc:agent:view"] : []),
+    ...(promptAuthorized ? ["iac:prompt:list"] : []),
+  ];
   host = document.createElement("div");
   document.body.append(host);
   localStorage.setItem("iqc-menu-expanded", "[]");
@@ -46,5 +53,6 @@ it.each([true, false])("respects the existing agent permission (%s) for the sess
 
   expect(Boolean(host.querySelector('a[href="/agent-sessions"]'))).toBe(authorized);
   expect(Boolean(host.querySelector('a[href="/agent-integrations"]'))).toBe(authorized);
+  expect(Boolean(host.querySelector('a[href="/agent-prompts"]'))).toBe(promptAuthorized);
   if (authorized) expect(host.querySelector(".nav-group-title")?.getAttribute("aria-expanded")).toBe("true");
 });

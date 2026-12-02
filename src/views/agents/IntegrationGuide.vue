@@ -6,18 +6,58 @@ const endpoints = [
   { method: "POST", path: "/internal/iac/assets/snapshot", purpose: "提交智能体配置，生成资产快照" },
   { method: "POST", path: "/internal/iac/model/invoke", purpose: "使用冻结版本和消息调用模型" },
 ];
+const oauthRequest = JSON.stringify({ versionNo: 3, input: "请用一句话介绍你的能力" }, null, 2);
+const oauthCurl = [
+  'curl --fail-with-body "$IAC_GATEWAY_URL/api/iac/v1/agents/$IAC_AGENT_ID/invoke"',
+  '-H "Authorization: Bearer $IAC_ACCESS_TOKEN"',
+  "-H 'Content-Type: application/json'",
+  '--data @request.json',
+].join(" ");
+const internalCurl = [
+  'curl --fail-with-body "$IAC_SERVICE_URL/internal/iac/model/invoke"',
+  '-H "x-client-token: $IAC_INTERNAL_TOKEN"',
+  "-H 'Content-Type: application/json'",
+  '--data @request.json',
+].join(" ");
 const invocation = JSON.stringify({
-  snapshot: { configJson: "<来自版本接口的原始 configJson>" },
+  snapshot: { agentId: "agent-123", versionNo: 3, configJson: "<来自版本接口的原始 configJson>" },
   messages: [{ role: "user", content: "请概括这段文本。" }],
   toolsEnabled: false,
+  businessReference: "task-123",
 }, null, 2);
 </script>
 
 <template>
   <section class="page-intro">
-    <div><h2>第三方智能体接入</h2><p>通过服务间 API 读取智能体版本和调用模型。</p></div>
+    <div><h2>智能体接入</h2><p>通过服务间 API 读取智能体版本和调用模型。</p></div>
   </section>
-  <a-card title="接入步骤" :bordered="false">
+  <a-card title="OAuth 应用接入" :bordered="false">
+    <ol>
+      <li>在授权服务申请 client_credentials 凭据，启用 iac.invoke scope。</li>
+      <li>在「接入应用」登记 OAuth 客户端 ID，指定智能体、版本和请求配额并启用。</li>
+      <li>获取 OAuth 访问令牌，使用 Authorization: Bearer 请求头调用下列接口。</li>
+    </ol>
+    <p><code>POST /api/iac/v1/agents/{agentId}/invoke</code></p>
+    <p>通过已启用 OAuth 调用入口的环境网关发送请求。使用授权服务的 <code>POST /oauth2/token</code> 获取令牌，表单提交 <code>grant_type=client_credentials</code> 和 <code>scope=iac.invoke</code>，客户端凭据用 HTTP Basic 认证。</p>
+    <div class="parameter-table">
+      <table>
+        <thead><tr><th>参数</th><th>位置 · 类型</th><th>必填</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>agentId</code></td><td>路径 · 字符串</td><td>是</td><td>接入应用获准调用的智能体 ID。</td></tr>
+          <tr><td><code>Authorization</code></td><td>请求头</td><td>是</td><td><code>Bearer &lt;access_token&gt;</code>。</td></tr>
+          <tr><td><code>Content-Type</code></td><td>请求头</td><td>是</td><td><code>application/json</code>。</td></tr>
+          <tr><td><code>versionNo</code></td><td>请求体 · 整数</td><td>是</td><td>获准调用的已发布版本号，必须大于零。</td></tr>
+          <tr><td><code>input</code></td><td>请求体 · 字符串</td><td>是</td><td>本轮用户输入，不能为空白，最长 32,000 字符。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>将下面的请求体保存为 <code>request.json</code>，替换智能体 ID、版本和输入后执行。</p>
+    <pre>{{ oauthRequest }}</pre>
+    <pre>{{ oauthCurl }}</pre>
+    <p>每次请求独立执行一轮。成功时 <code>code</code> 为 <code>000000</code>，<code>data</code> 返回请求 ID <code>requestId</code>、会话 ID <code>sessionId</code>、执行版本 <code>versionNo</code>、回复 <code>content</code>、模型 <code>model</code> 和总耗时 <code>latencyMillis</code>（毫秒）。</p>
+    <p>常见 HTTP 状态包括 400 参数错误、401/403 鉴权失败、404 智能体或版本不存在、409 当前不可调用、429 配额或授权约束、502 执行失败。执行失败可用响应头 <code>X-IAC-Request-Id</code> 查询明细。</p>
+  </a-card>
+  <a-card title="内部服务接入" class="guide-card" :bordered="false">
     <ol>
       <li>由部署管理员配置调用方服务标识和内部令牌，令牌受众为 iac-platform，签发方须通过 OpenSabre 内部令牌验证，来源服务须加入 IAC 调用方允许名单。</li>
       <li>从调用方后端通过受信网络访问 IAC 应用端口（默认 8050），在 x-client-token 请求头携带内部令牌。</li>
@@ -31,15 +71,37 @@ const invocation = JSON.stringify({
       <a-table-column title="用途" data-index="purpose"/>
     </a-table>
   </a-card>
-  <a-card title="模型调用请求体" :bordered="false" class="guide-card">
+  <a-card title="内部模型调用请求" :bordered="false" class="guide-card">
+    <p><code>POST /internal/iac/model/invoke</code></p>
+    <p>请求头使用 <code>x-client-token: &lt;内部令牌&gt;</code> 和 <code>Content-Type: application/json</code>。向 IAC 服务地址发起请求。</p>
+    <div class="parameter-table">
+      <table>
+        <thead><tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>snapshot</code></td><td>对象</td><td>是</td><td>冻结版本快照，序列化后最多 250,000 字符。</td></tr>
+          <tr><td><code>snapshot.configJson</code></td><td>字符串或对象</td><td>是</td><td>保留版本接口返回值，要求 <code>schemaVersion</code> 为 <code>3.0</code>，且 <code>assetSnapshots.primaryModel</code> 为对象。</td></tr>
+          <tr><td><code>snapshot.agentId</code> / <code>snapshot.id</code></td><td>字符串</td><td>否</td><td>关联执行记录，优先使用 <code>agentId</code>；支持 1–64 位英文字母、数字、下划线和连字符。</td></tr>
+          <tr><td><code>snapshot.versionNo</code></td><td>整数</td><td>否</td><td>用于在执行记录中标识版本，模型与工具配置来自冻结快照。</td></tr>
+          <tr><td><code>messages</code></td><td>对象数组</td><td>是</td><td>按对话顺序传 1–40 条消息。每条必须含 <code>role</code>（<code>system</code>、<code>user</code> 或 <code>assistant</code>）和字符串 <code>content</code>。正文合计最多 1,000,000 字符。</td></tr>
+          <tr><td><code>toolsEnabled</code></td><td>布尔值</td><td>否</td><td>默认 <code>false</code>。显式传 <code>true</code> 时使用冻结快照配置的工具。</td></tr>
+          <tr><td><code>businessReference</code></td><td>字符串</td><td>否</td><td>用于按业务任务查询，支持 1–128 位英文字母、数字、下划线和连字符。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>用真实快照填充下面的请求体，保存为 <code>request.json</code> 后执行。</p>
     <pre>{{ invocation }}</pre>
-    <p>请求使用 JSON。messages 支持 system、user、assistant，最多 40 条。响应包含 content、model、inputTokens 和 outputTokens，模型未上报的用量可能为空。</p>
-    <p>读取响应时同时检查业务 code。IAC-1003 表示参数不合法，IAC-1005 表示无权访问。</p>
-    <p>toolsEnabled 默认关闭。开启后，调用会使用快照中配置的工具。</p>
+    <pre>{{ internalCurl }}</pre>
+    <p>替换示例中的 <code>configJson</code> 占位值。成功响应的 <code>data</code> 包含回复 <code>content</code>、模型 <code>model</code>、输入和输出 Token <code>inputTokens</code> / <code>outputTokens</code> 及 <code>requestId</code>。供应商未上报的用量为空。</p>
+    <p>同时检查 HTTP 状态与业务 <code>code</code>。<code>IAC-1003</code> 表示请求参数不合法，<code>IAC-1005</code> 表示无权访问。可在「智能体会话 → 按标识查询执行」使用 <code>requestId</code> 或 <code>businessReference</code> 查看执行步骤。</p>
   </a-card>
 </template>
 
 <style scoped>
 .guide-card { margin-top: 16px; }
+.parameter-table { overflow-x: auto; margin: 12px 0; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: start; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid rgba(127,127,127,.22); }
+th { background: rgba(127,127,127,.08); }
+td:nth-child(3) { white-space: nowrap; }
 pre { overflow: auto; padding: 12px; background: rgba(127, 127, 127, .1); }
 </style>
