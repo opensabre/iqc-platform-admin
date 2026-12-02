@@ -9,7 +9,14 @@ export interface QualityAgentVersion { id: string; agentId: string; versionNo: n
 export interface AgentVersionComparison { fromVersion: number; toVersion: number; changedFields: string[]; changedConfigPaths: string[]; }
 export interface AgentEffectReport { agentId: string; versionNo: number; taskCount: number; resultCount: number; averageScore: number | null; hitRate: number; highRiskRate: number; errorRate: number; }
 export interface IqcSkill { id: string; name: string; code: string; description?: string; instructions: string; inputSchemaJson?: string; outputSchemaJson?: string; status: "ENABLED" | "DISABLED"; versionNo: number; updatedTime?: string; }
-export interface IqcSkillRequest { name: string; code: string; description?: string; instructions: string; inputSchemaJson?: string; outputSchemaJson?: string; }
+export interface SkillPackageDetail {
+  name: string;
+  description: string;
+  metadata: Record<string, unknown>;
+  skillMarkdown: string;
+  files: { path: string; size: number; directory: boolean }[];
+  versionNo: number;
+}
 export interface IqcMcpServer { id: string; name: string; code: string; description?: string; transport: string; endpoint: string; authType: string; secretRef?: string; timeoutSeconds: number; allowedToolsJson?: string; status: "ENABLED" | "DISABLED"; healthStatus: string; versionNo: number; }
 export type IqcMcpServerRequest = Omit<IqcMcpServer, "id" | "status" | "healthStatus" | "versionNo">;
 export interface IqcModelProfile { id:string; name:string; code:string; description?:string; provider:string; modelName:string; endpoint?:string; secretRef?:string; secretConfigured?:boolean; temperature:number; timeoutSeconds:number; maxRetries:number; status:"ENABLED"|"DISABLED"; versionNo:number; }
@@ -31,8 +38,13 @@ export const rollbackAgentVersion = (id: string, versionNo: number) => http.post
 export const compareAgentVersions = (id: string, fromVersion: number, toVersion: number) => http.get<AgentVersionComparison>(`/iac/config/agents/${id}/versions/compare`, { params: { fromVersion, toVersion } }).then((response) => response.data);
 export const getAgentVersionEffect = (id: string, versionNo: number) => http.get<AgentEffectReport>(`/iqc/config/agents/${id}/versions/${versionNo}/effect`).then((response) => response.data);
 export const listSkills = () => http.get<IqcSkill[]>("/iac/agent-assets/skills").then((response) => response.data);
-export const createSkill = (data: IqcSkillRequest) => http.post<IqcSkill>("/iac/agent-assets/skills", data).then((response) => response.data);
-export const updateSkill = (id: string, data: IqcSkillRequest) => http.put<IqcSkill>(`/iac/agent-assets/skills/${id}`, data).then((response) => response.data);
+export const getSkillVersion = (id: string, versionNo: number) =>
+  http.get<SkillPackageDetail>(`/iac/agent-assets/skills/${id}/versions/${versionNo}`).then((response) => response.data);
+export const importSkillPackage = (file: File, preview: boolean) => {
+  const data = new FormData();
+  data.append("file", file);
+  return http.post<SkillPackageDetail>("/iac/agent-assets/skills", data, { params: { preview } }).then((response) => response.data);
+};
 export const enableSkill = (id: string) => http.post<IqcSkill>(`/iac/agent-assets/skills/${id}/enable`).then((response) => response.data);
 export const disableSkill = (id: string) => http.post<IqcSkill>(`/iac/agent-assets/skills/${id}/disable`).then((response) => response.data);
 export const listMcpServers = () => http.get<IqcMcpServer[]>("/iac/agent-assets/mcps").then((response) => response.data);

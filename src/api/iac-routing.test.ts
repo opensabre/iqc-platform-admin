@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import http from "./http";
-import { listAgents, listAgentVersions, listModelProfiles, getModelAttemptStats, getRuntimeMonitoring, listMcpServers, listSkills, getAgentVersionEffect, listRules } from "./config";
+import { listAgents, listAgentVersions, listModelProfiles, getModelAttemptStats, getRuntimeMonitoring, listMcpServers, listSkills, getSkillVersion, importSkillPackage, getAgentVersionEffect, listRules } from "./config";
 import { queryAgentSessions, listAgentSessions, getAgentSession } from "./agent-sessions";
-vi.mock("./http", () => ({ default: { get: vi.fn().mockResolvedValue({ data: [] }) } }));
+vi.mock("./http", () => ({ default: { get: vi.fn().mockResolvedValue({ data: [] }), post: vi.fn().mockResolvedValue({ data: {} }) } }));
 
 describe("existing frontend routes to each backend owner", () => {
   beforeEach(() => vi.clearAllMocks());
@@ -11,6 +11,21 @@ describe("existing frontend routes to each backend owner", () => {
     expect(vi.mocked(http.get).mock.calls.map(call => call[0])).toEqual([
       "/iac/config/agents", "/iac/config/agents/a/versions", "/iac/agent-assets/models", "/iac/agent-assets/models/monitoring", "/iac/agent-assets/mcps", "/iac/agent-assets/skills",
     ]);
+  });
+  it("previews Skill ZIPs before importing and loads immutable version details", async () => {
+    const file = new File(["zip"], "example.zip", { type: "application/zip" });
+    await importSkillPackage(file, true);
+    await importSkillPackage(file, false);
+    await getSkillVersion("skill-id", 2);
+
+    const [preview, commit] = vi.mocked(http.post).mock.calls;
+    expect(preview[0]).toBe("/iac/agent-assets/skills");
+    expect(commit[0]).toBe(preview[0]);
+    expect((preview[1] as FormData).get("file")).toEqual(file);
+    expect((commit[1] as FormData).get("file")).toEqual(file);
+    expect(preview[2]).toEqual({ params: { preview: true } });
+    expect(commit[2]).toEqual({ params: { preview: false } });
+    expect(http.get).toHaveBeenCalledWith("/iac/agent-assets/skills/skill-id/versions/2");
   });
   it("reuses the model monitoring permission route for historical runtime reports", async () => {
     const filters = { kind: "agent", window: "24h", source: "debug", trend: "tokens" } as const;
