@@ -118,7 +118,7 @@ async function createRules(template: QualityTemplate) {
 onMounted(refresh);
 </script>
 <template>
-  <section class="page-intro"><div><span class="section-kicker">TEMPLATES</span><h2>业务模板</h2><p>选择业务模板和会话即可开始质检，检查标准和评分由专家统一维护。</p></div><a-space><router-link v-if="can('iqc:scheme:manage')" to="/schemes"><a-button>维护业务方案</a-button></router-link><a-button :loading="loading" @click="refresh">刷新</a-button></a-space></section>
+  <section class="page-intro"><div><span class="section-kicker">TEMPLATES</span><h2>业务模板</h2><p>选择业务模板和会话即可开始质检。</p></div><a-space><a-button :loading="loading" @click="refresh">刷新</a-button></a-space></section>
   <a-tabs v-model:active-key="activeTab" @change="changeTab">
   <a-tab-pane key="published" tab="可用业务模板">
     <a-space wrap style="margin-bottom:16px">
