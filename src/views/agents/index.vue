@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { listPrompts, type AgentPrompt } from "@/api/agent-prompts";
 import AgentAssetHistory from "@/components/AgentAssetHistory.vue";
 import { computed, onMounted, ref } from "vue";
 import { message } from "ant-design-vue";
@@ -41,6 +42,32 @@ const activeSteps = computed<{ key: StepKey; title: string; description: string 
   return result;
 });
 const currentStepKey = computed<StepKey>(() => activeSteps.value[currentStep.value]?.key || "basic");
+const promptOptions = ref<AgentPrompt[]>([]);
+const selectedPromptId = ref<string>();
+const loadingPrompts = ref(false);
+let promptRequest = 0;
+
+async function loadPrompts() {
+  const request = ++promptRequest;
+  selectedPromptId.value = undefined;
+  promptOptions.value = [];
+  if (!can("iac:prompt:list") || !can("iqc:agent:manage")) return;
+  loadingPrompts.value = true;
+  try {
+    const prompts = await listPrompts();
+    if (request === promptRequest) promptOptions.value = prompts.filter(prompt => prompt.status === "ENABLED");
+  } catch {
+    if (request === promptRequest) message.warning("提示词库加载失败，可手动填写提示词");
+  } finally {
+    if (request === promptRequest) loadingPrompts.value = false;
+  }
+}
+
+function applyPrompt() {
+  const prompt = promptOptions.value.find(item => item.id === selectedPromptId.value);
+  if (prompt && can("iqc:agent:manage")) runtime.value.systemPrompt = prompt.content;
+}
+
 
 function parseConfig(value?: string): AgentRuntimeConfig {
   try {
@@ -62,8 +89,8 @@ async function loadAssets() {
   } catch { message.error("关联资产加载失败"); }
   finally { assetsLoading.value = false; }
 }
-function createNew() { selected.value = undefined; currentStep.value = 0; form.value = { name: "", code: "", description: "" }; runtime.value = defaults(); modalOpen.value = true; void loadAssets(); }
-function edit(item: QualityAgent) { selected.value = item; currentStep.value = 0; form.value = { name: item.name, code: item.code, description: item.description || "" }; runtime.value = parseConfig(item.configJson); modalOpen.value = true; void loadAssets(); }
+function createNew() { selected.value = undefined; currentStep.value = 0; form.value = { name: "", code: "", description: "" }; runtime.value = defaults(); modalOpen.value = true; void loadAssets(); void loadPrompts(); }
+function edit(item: QualityAgent) { selected.value = item; currentStep.value = 0; form.value = { name: item.name, code: item.code, description: item.description || "" }; runtime.value = parseConfig(item.configJson); modalOpen.value = true; void loadAssets(); void loadPrompts(); }
 function validateStep(step: StepKey) {
   if (step === "basic" && (!form.value.name.trim() || !form.value.code.trim())) { message.warning("请填写 Agent 名称和编码"); return false; }
   if (step === "model" && !runtime.value.primaryModelProfileId) { message.warning("请选择一个已启用的主模型"); return false; }
@@ -105,7 +132,15 @@ onMounted(() => void refresh());
 
       <a-form :disabled="!can('iqc:agent:manage')" v-show="currentStepKey==='capabilities'" layout="vertical"><div class="wizard-heading"><div><h3>关联扩展能力</h3><p>MCP 提供外部工具，Skill 提供可复用的专业判断流程；均为可选。</p></div></div><a-form-item label="可用 MCP"><a-select v-model:value="runtime.mcpServerIds" mode="multiple" placeholder="不选择则不调用 MCP"><a-select-option v-for="item in mcps" :key="item.id" :value="item.id">{{item.name}} · {{item.transport}}</a-select-option></a-select><template #extra>只展示已启用的 MCP，智能体执行时按授权工具调用。</template><a-button type="link" class="asset-link" @click="openAsset('/agent-mcps')">管理 MCP ↗</a-button></a-form-item><a-form-item label="可用 Skill"><a-select v-model:value="runtime.skillIds" mode="multiple" placeholder="不选择则仅使用提示词"><a-select-option v-for="item in skills" :key="item.id" :value="item.id">{{item.name}} · V{{item.versionNo}}</a-select-option></a-select><template #extra>选择与当前质检场景匹配的专业判断能力。</template><a-button type="link" class="asset-link" @click="openAsset('/agent-skills')">管理 Skill ↗</a-button></a-form-item><a-alert v-if="!mcps.length&&!skills.length" type="info" show-icon message="当前没有已启用的 MCP 或 Skill，可以跳过此步骤，稍后创建新版本关联。"/></a-form>
 
-      <a-form :disabled="!can('iqc:agent:manage')" v-show="currentStepKey==='prompt'" layout="vertical"><div class="wizard-heading"><div><h3>设置智能体行为</h3><p>定义智能体的身份、判断边界和输出要求。</p></div></div><a-form-item label="默认提示词" required><a-textarea v-model:value="runtime.systemPrompt" :rows="7" :maxlength="8000" show-count/></a-form-item></a-form>
+      <a-form :disabled="!can('iqc:agent:manage')" v-show="currentStepKey==='prompt'" layout="vertical"><div class="wizard-heading"><div><h3>设置智能体行为</h3><p>定义智能体的身份、判断边界和输出要求。</p></div></div><a-form-item v-if="can('iac:prompt:list') && can('iqc:agent:manage')" label="从提示词库选用">
+        <a-space wrap>
+          <a-select v-model:value="selectedPromptId" :loading="loadingPrompts" allow-clear show-search option-filter-prop="label"
+            :options="promptOptions.map(prompt => ({ value: prompt.id, label: prompt.name + ' · V' + prompt.versionNo }))"
+            placeholder="选择已启用提示词" style="min-width: 220px" />
+          <a-button :disabled="!selectedPromptId" @click="applyPrompt">填入下方正文</a-button>
+        </a-space>
+        <div class="prompt-help">选用会覆盖下方正文。保存草稿后，正文随智能体版本保存。</div>
+      </a-form-item><a-form-item label="默认提示词" required><a-textarea v-model:value="runtime.systemPrompt" :rows="7" :maxlength="8000" show-count/></a-form-item></a-form>
 
       <a-form :disabled="!can('iqc:agent:manage')" v-show="currentStepKey==='confirm'" layout="vertical">
         <div class="wizard-heading"><div><h3>确认配置</h3><p>检查模型、提示词和扩展能力。</p></div></div>
@@ -131,6 +166,7 @@ onMounted(() => void refresh());
 </template>
 
 <style scoped>
+.prompt-help { margin-top: 6px; color: var(--text-secondary, #666); }
 .agent-wizard-steps { margin: 4px 0 24px; }
 .agent-wizard-body { min-height: 350px; padding: 8px 4px 0; }
 .wizard-heading { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; }
