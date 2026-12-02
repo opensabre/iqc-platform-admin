@@ -55,7 +55,7 @@ const invocation = JSON.stringify({
     <pre>{{ oauthRequest }}</pre>
     <pre>{{ oauthCurl }}</pre>
     <p>每次请求独立执行一轮。成功时 <code>code</code> 为 <code>000000</code>，<code>data</code> 返回请求 ID <code>requestId</code>、会话 ID <code>sessionId</code>、执行版本 <code>versionNo</code>、回复 <code>content</code>、模型 <code>model</code> 和总耗时 <code>latencyMillis</code>（毫秒）。</p>
-    <p>常见 HTTP 状态包括 400 参数错误、401/403 鉴权失败、404 智能体或版本不存在、409 当前不可调用、429 配额或授权约束、502 执行失败。执行失败可用响应头 <code>X-IAC-Request-Id</code> 查询明细。</p>
+    <p>常见 HTTP 状态包括 400 参数错误、401/403 鉴权失败、404 智能体或版本不存在、409 当前不可调用、429 配额或授权约束、502 执行失败。执行失败时，响应头 <code>X-IAC-Request-Id</code> 提供请求 ID。</p>
   </a-card>
   <a-card title="内部服务接入" class="guide-card" :bordered="false">
     <ol>
@@ -92,7 +92,7 @@ const invocation = JSON.stringify({
     <pre>{{ invocation }}</pre>
     <pre>{{ internalCurl }}</pre>
     <p>替换示例中的 <code>configJson</code> 占位值。成功响应的 <code>data</code> 包含回复 <code>content</code>、模型 <code>model</code>、输入和输出 Token <code>inputTokens</code> / <code>outputTokens</code> 及 <code>requestId</code>。供应商未上报的用量为空。</p>
-    <p>同时检查 HTTP 状态与业务 <code>code</code>。<code>IAC-1003</code> 表示请求参数不合法，<code>IAC-1005</code> 表示无权访问。可在「智能体会话 → 按标识查询执行」使用 <code>requestId</code> 或 <code>businessReference</code> 查看执行步骤。</p>
+    <p>同时检查 HTTP 状态与业务 <code>code</code>。<code>IAC-1003</code> 表示请求参数不合法，<code>IAC-1005</code> 表示无权访问。</p>
   </a-card>
 </template>
 
