@@ -40,12 +40,12 @@ const menuItems: MenuItem[] = [
   { key: "agents", label: "智能体管理", icon: ClusterOutlined, children: [
     { key: "agents-list", path: "/agents", label: "智能体列表", permission: "iqc:agent:view" },
     { key: "agent-applications", path: "/agent-applications", label: "接入应用", permission: "iac:consumer:list" },
-    { key: "agent-sessions", path: "/agent-sessions", label: "智能体会话", permission: "iqc:agent:view" },
+    { key: "agent-sessions", path: "/agent-sessions", label: "会话记录", permission: "iqc:agent:view" },
     { key: "agent-integrations", path: "/agent-integrations", label: "智能体接入", permission: "iqc:agent:view" },
     { key: "agent-prompts", path: "/agent-prompts", label: "提示词管理", permission: "iac:prompt:list" },
     { key: "agent-skills", path: "/agent-skills", label: "Skills 管理", permission: "iqc:skill:view" },
     { key: "agent-models", path: "/agent-models", label: "模型管理", permission: "iqc:model:view" },
-    { key: "agent-mcps", path: "/agent-mcps", label: "MCP 工具管理", permission: "iqc:mcp:view" },
+    { key: "agent-mcps", path: "/agent-mcps", label: "MCP管理", permission: "iqc:mcp:view" },
   ] },
   { key: "rules", label: "规则中心", icon: SettingOutlined, children: [
     { key: "rules-library", path: "/rules/library", label: "规则库", permission: "iqc:rule:view" },
@@ -63,8 +63,8 @@ const routePaths = new Set(router.getRoutes().map((record) => `/${String(record.
 const canonicalLabels: Record<string, string> = {
   "/dashboard": "睿检总览", "/profile": "个人中心", "/conversations/api": "接口对接", "/conversations/list": "会话列表", "/conversations/upload": "文本上传",
   "/tasks": "任务中心", "/labels/tree": "标签树", "/labels/collections": "标签集合", "/labels/candidates": "候选标签", "/results": "结果中心", "/agents": "智能体列表", "/agent-models": "模型配置",
-  "/agent-sessions": "智能体会话", "/agent-applications": "接入应用", "/agent-integrations": "智能体接入",
-  "/agent-prompts": "提示词管理", "/agent-mcps": "MCP 工具管理", "/agent-skills": "Skills 管理", "/rules/library": "规则库", "/rules/conversation": "会话规则",
+  "/agent-sessions": "会话记录", "/agent-applications": "接入应用", "/agent-integrations": "智能体接入",
+  "/agent-prompts": "提示词管理", "/agent-mcps": "MCP管理", "/agent-skills": "Skills 管理", "/rules/library": "规则库", "/rules/conversation": "会话规则",
   "/rules/sets": "规则集", "/rules/test-center": "测试中心", "/rules/approvals": "审批与发布",
   "/templates": "模板中心", "/settings": "系统设置", "/audit-logs": "操作日志",
 };
