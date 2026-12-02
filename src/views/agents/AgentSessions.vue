@@ -128,24 +128,24 @@ watch(() => [props.open, props.agentId], () => {
 
 <template>
   <component :is="embedded ? 'section' : 'a-drawer'" v-bind="embedded ? {} : { open, title: `会话管理 · ${props.agentName}`, width: 'min(1100px, 95vw)' }" @close="emit('update:open', false)">
-    <a-radio-group v-if="embedded" v-model:value="view" class="session-filters">
+    <a-radio-group v-if="embedded" v-model:value="view" class="session-view-switch">
       <a-radio-button value="sessions">会话</a-radio-button>
       <a-radio-button value="execution">按标识查询执行</a-radio-button>
     </a-radio-group>
     <section v-if="view === 'sessions'">
-    <a-space wrap class="session-filters">
-      <a-select v-if="embedded" v-model:value="selectedAgentId" allow-clear show-search option-filter-prop="label" placeholder="全部智能体" style="width:220px" :options="agents.map(agent => ({ value: agent.id, label: agent.name }))" @change="search"/>
-      <a-input v-model:value="title" placeholder="会话标题" allow-clear @press-enter="search" />
-      <a-input v-model:value="owner" placeholder="发起人账号" allow-clear @press-enter="search" />
-      <a-input v-model:value="sessionId" placeholder="会话 ID" allow-clear @press-enter="search" />
-      <a-input v-model:value="caller" placeholder="调用方" allow-clear @press-enter="search" />
-      <a-select v-model:value="source" :options="sourceOptions" allow-clear placeholder="全部来源" style="width:130px" @change="search" />
-      <a-input-number v-model:value="versionNo" :min="1" :precision="0" placeholder="版本号" @press-enter="search" />
-      <a-select v-model:value="executionStatus" :options="statusOptions" allow-clear placeholder="执行结果" style="width:150px" @change="search" />
-      <label>开始时间 <input v-model="startedFrom" type="datetime-local" aria-label="开始时间起点" /></label>
-      <label>至 <input v-model="startedTo" type="datetime-local" aria-label="开始时间终点" /></label>
-      <a-button type="primary" @click="search">查询</a-button><a-button @click="reset">重置</a-button><a-button :loading="loading" @click="load">刷新结果</a-button>
-    </a-space>
+    <div class="session-filters session-filters--sessions">
+      <a-select v-if="embedded" v-model:value="selectedAgentId" class="session-filter-control" allow-clear show-search option-filter-prop="label" placeholder="全部智能体" :options="agents.map(agent => ({ value: agent.id, label: agent.name }))" @change="search"/>
+      <a-input v-model:value="title" class="session-filter-control" placeholder="会话标题" allow-clear @press-enter="search" />
+      <a-input v-model:value="owner" class="session-filter-control" placeholder="发起人账号" allow-clear @press-enter="search" />
+      <a-input v-model:value="sessionId" class="session-filter-control" placeholder="会话 ID" allow-clear @press-enter="search" />
+      <a-input v-model:value="caller" class="session-filter-control" placeholder="调用方" allow-clear @press-enter="search" />
+      <a-select v-model:value="source" class="session-filter-control" :options="sourceOptions" allow-clear placeholder="全部来源" @change="search" />
+      <a-input-number v-model:value="versionNo" class="session-filter-control" :min="1" :precision="0" placeholder="版本号" @press-enter="search" />
+      <a-select v-model:value="executionStatus" class="session-filter-control" :options="statusOptions" allow-clear placeholder="执行结果" @change="search" />
+      <label class="session-date-filter"><span>开始时间</span><input v-model="startedFrom" type="datetime-local" aria-label="开始时间起点" /></label>
+      <label class="session-date-filter"><span>结束时间</span><input v-model="startedTo" type="datetime-local" aria-label="开始时间终点" /></label>
+      <div class="session-filter-actions"><a-button type="primary" @click="search">查询</a-button><a-button @click="reset">重置</a-button><a-button :loading="loading" @click="load">刷新结果</a-button></div>
+    </div>
     <a-table :data-source="records" :loading="loading" :pagination="pagination" row-key="id" :scroll="{x:850}" @change="changePage">
       <a-table-column v-if="embedded" title="智能体" :width="160"><template #default="{record}">{{agentName(record.agentId)}}</template></a-table-column>
       <a-table-column title="会话标题" data-index="title" :ellipsis="true" />
@@ -159,11 +159,11 @@ watch(() => [props.open, props.agentId], () => {
     </a-table>
     </section>
     <section v-else>
-      <a-space wrap class="session-filters">
-        <a-input v-model:value="requestId" placeholder="请求 ID" allow-clear @press-enter="lookupExecutions()" />
-        <a-input v-model:value="taskId" placeholder="任务标识" allow-clear @press-enter="lookupExecutions()" />
-        <a-button type="primary" :loading="executionLoading" @click="lookupExecutions()">查询</a-button>
-      </a-space>
+      <div class="session-filters session-filters--execution">
+        <a-input v-model:value="requestId" class="session-filter-control" placeholder="请求 ID" allow-clear @press-enter="lookupExecutions()" />
+        <a-input v-model:value="taskId" class="session-filter-control" placeholder="任务标识" allow-clear @press-enter="lookupExecutions()" />
+        <div class="session-filter-actions"><a-button type="primary" :loading="executionLoading" @click="lookupExecutions()">查询</a-button></div>
+      </div>
       <a-collapse v-if="executionResults.length">
         <a-collapse-panel v-for="execution in executionResults" :key="execution.requestId"
           :header="`${time(execution.startedTime)} · ${execution.requestId}`">
@@ -203,7 +203,7 @@ watch(() => [props.open, props.agentId], () => {
 </template>
 
 <style scoped>
-.session-help{color:var(--text-secondary,#666);font-size:13px}.session-filters{margin-bottom:16px}.session-filters label{display:flex;align-items:center;gap:8px}.session-filters input[type=datetime-local]{padding:4px 8px;border:1px solid #d9d9d9;border-radius:6px;background:transparent;color:inherit}
+.session-help{color:var(--text-secondary,#666);font-size:13px}.session-view-switch{margin-bottom:16px}.session-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px;align-items:center}.session-filter-control{width:100%;min-width:0}.session-date-filter{display:flex;align-items:center;gap:8px;min-width:0;color:var(--text-secondary,#666);font-size:13px}.session-date-filter span{flex:none}.session-date-filter input{box-sizing:border-box;width:100%;min-width:0;padding:4px 8px;border:1px solid #d9d9d9;border-radius:6px;background:transparent;color:inherit}.session-filter-actions{display:flex;flex-wrap:wrap;gap:8px}.session-filters--execution{grid-template-columns:repeat(2,minmax(0,1fr))}
 .session-messages { display: flex; flex-direction: column; gap: 20px; max-height: 65vh; overflow: auto; padding: 18px; background: var(--layout-bg, rgba(127,127,127,.08)); border-radius: 12px; }
 .session-message { min-width: 0; width: min(90%, 720px); }
 .session-message--user { align-self: flex-end; display: flex; flex-direction: column; align-items: flex-end; }
@@ -214,5 +214,6 @@ watch(() => [props.open, props.agentId], () => {
 .message-execution { margin-top: 8px; padding: 8px 12px; border: 1px solid rgba(127,127,127,.25); border-radius: 10px; overflow-wrap: anywhere; }
 .message-execution summary { cursor: pointer; font-weight: 600; }
 .message-execution[open] summary { margin-bottom: 10px; }
-@media (max-width: 600px) { .session-messages { padding: 10px; } .session-message { width: 100%; } }
+@media (max-width: 900px) { .session-filters { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 600px) { .session-filters,.session-filters--execution { grid-template-columns: minmax(0,1fr); } .session-messages { padding: 10px; } .session-message { width: 100%; } }
 </style>
