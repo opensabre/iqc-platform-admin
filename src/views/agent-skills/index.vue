@@ -36,14 +36,15 @@ function validJsonObject(value?: string) {
   try { const parsed = JSON.parse(value); return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed); } catch { return false; }
 }
 async function save() {
+  if (saving.value || !can("iqc:skill:manage")) return;
   if (!form.value.name.trim() || !form.value.code.trim() || !form.value.instructions.trim()) { message.warning("请填写名称、编码和执行指令"); return; }
-  if (!/^[A-Z][A-Z0-9_]{1,63}$/.test(form.value.code)) { message.warning("编码必须为大写字母、数字或下划线"); return; }
+  if (!selected.value && !/^[A-Z][A-Z0-9_]{1,63}$/.test(form.value.code)) { message.warning("编码必须为大写字母、数字或下划线"); return; }
   if (!validJsonObject(form.value.inputSchemaJson) || !validJsonObject(form.value.outputSchemaJson)) { message.warning("输入、输出 Schema 必须是 JSON 对象"); return; }
   saving.value = true;
   try {
     if (selected.value) await updateSkill(selected.value.id, form.value); else await createSkill(form.value);
     message.success(selected.value ? "Skill 已更新" : "Skill 已创建"); modalOpen.value = false; await refresh();
-  } catch { message.error("保存失败，请检查编码是否重复或 Schema 是否有效"); }
+  } catch { message.error("保存 Skill 失败，请重试"); }
   finally { saving.value = false; }
 }
 function changeStatus(skill: IqcSkill) {
@@ -65,7 +66,8 @@ onMounted(() => { void refresh(); });
     <a-table-column title="状态" :width="90"><template #default="{ record }"><a-tag :color="record.status === 'ENABLED' ? 'green' : 'default'">{{ record.status === 'ENABLED' ? '启用' : '停用' }}</a-tag></template></a-table-column>
     <a-table-column title="操作" :width="150" fixed="right"><template #default="{ record }"><a-button type="link" @click="edit(record)">查看<span v-if="can('iqc:skill:manage')">/编辑</span></a-button><AgentAssetUsage :asset-id="record.id" kind="skill"/><AgentAssetHistory :asset-id="record.id" kind="skill" @changed="refresh"/><a-button v-if="can('iqc:skill:manage')" type="link" :danger="record.status === 'ENABLED'" @click="changeStatus(record)">{{ record.status === "ENABLED" ? "停用" : "启用" }}</a-button></template></a-table-column>
   </a-table></a-card>
-  <a-modal v-model:open="modalOpen" :title="selected ? `编辑 Skill：${selected.name}` : '创建 Skill'" width="min(720px, calc(100vw - 32px))" :styles="{ body: { maxHeight: 'calc(100vh - 190px)', overflowY: 'auto' } }" :confirm-loading="saving" :ok-button-props="{ disabled: !can('iqc:skill:manage') }" @ok="save">
+  <a-modal v-model:open="modalOpen" :title="selected ? `${can('iqc:skill:manage') ? '编辑' : '查看'} Skill：${selected.name}` : '创建 Skill'" width="min(720px, calc(100vw - 32px))" :styles="{ body: { maxHeight: 'calc(100vh - 190px)', overflowY: 'auto' } }" :confirm-loading="saving" :ok-button-props="{ disabled: !can('iqc:skill:manage') }" @ok="save">
+    <a-alert v-if="selected && can('iqc:skill:manage')" type="info" show-icon message="保存后生成新版本，已发布的智能体继续使用冻结的 Skill 快照。" style="margin-bottom: 16px" />
     <a-form layout="vertical"><a-row :gutter="16"><a-col :span="12"><a-form-item label="名称" required><a-input v-model:value="form.name" :disabled="!can('iqc:skill:manage')" /></a-form-item></a-col><a-col :span="12"><a-form-item label="编码" required><a-input v-model:value="form.code" :disabled="Boolean(selected) || !can('iqc:skill:manage')" placeholder="例如 COMPLIANCE_REVIEW" /></a-form-item></a-col></a-row>
       <a-form-item label="说明"><a-input v-model:value="form.description" :disabled="!can('iqc:skill:manage')" /></a-form-item>
       <a-form-item label="执行指令" required><a-textarea v-model:value="form.instructions" :disabled="!can('iqc:skill:manage')" :rows="8" :maxlength="16000" show-count /></a-form-item>

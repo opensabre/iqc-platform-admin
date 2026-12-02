@@ -19,33 +19,41 @@ export interface QualityRule { id: string; name: string; code: string; category?
 export interface QualityRuleVersion { id: string; ruleId: string; versionNo: number; name: string; code: string; category?: string; ruleType: string; targetRole?: string; expression?: string; description?: string; deduction?: number; riskLevel?: string; veto?: boolean; status: string; createdTime?: string; }
 export interface QualityRuleSet { id:string; name:string; code:string; description?:string; ruleIdsJson:string; aggregationMode:"ALL"|"ANY"; versionNo:number; status:string; }
 export interface QualityRuleSetRequest { name:string; code:string; description?:string; ruleIds:string[]; aggregationMode:"ALL"|"ANY"; }
-export const listAgents = () => http.get<QualityAgent[]>("/iqc/config/agents").then((response) => response.data);
-export const createAgent = (data: Partial<QualityAgent>) => http.post<QualityAgent>("/iqc/config/agents", data).then((response) => response.data);
-export const submitAgent = (id: string) => http.post<QualityAgent>(`/iqc/config/agents/${id}/submit`).then((response) => response.data);
-export const approveAgent = (id: string) => http.post<QualityAgent>(`/iqc/config/agents/${id}/approve`).then((response) => response.data);
-export const rejectAgent = (id: string) => http.post<QualityAgent>(`/iqc/config/agents/${id}/reject`).then((response) => response.data);
-export const disableAgent = (id: string) => http.post<QualityAgent>(`/iqc/config/agents/${id}/disable`).then((response) => response.data);
-export const listAgentVersions = (id: string) => http.get<QualityAgentVersion[]>(`/iqc/config/agents/${id}/versions`).then((response) => response.data);
-export const createAgentVersion = (id: string, data: Partial<QualityAgent>) => http.post<QualityAgentVersion>(`/iqc/config/agents/${id}/versions`, data).then((response) => response.data);
-export const rollbackAgentVersion = (id: string, versionNo: number) => http.post<QualityAgentVersion>(`/iqc/config/agents/${id}/versions/${versionNo}/rollback`).then((response) => response.data);
-export const compareAgentVersions = (id: string, fromVersion: number, toVersion: number) => http.get<AgentVersionComparison>(`/iqc/config/agents/${id}/versions/compare`, { params: { fromVersion, toVersion } }).then((response) => response.data);
+export const listAgents = () => http.get<QualityAgent[]>("/iac/config/agents").then((response) => response.data);
+export const createAgent = (data: Partial<QualityAgent>) => http.post<QualityAgent>("/iac/config/agents", data).then((response) => response.data);
+export const submitAgent = (id: string) => http.post<QualityAgent>(`/iac/config/agents/${id}/submit`).then((response) => response.data);
+export const approveAgent = (id: string) => http.post<QualityAgent>(`/iac/config/agents/${id}/approve`).then((response) => response.data);
+export const rejectAgent = (id: string) => http.post<QualityAgent>(`/iac/config/agents/${id}/reject`).then((response) => response.data);
+export const disableAgent = (id: string) => http.post<QualityAgent>(`/iac/config/agents/${id}/disable`).then((response) => response.data);
+export const listAgentVersions = (id: string) => http.get<QualityAgentVersion[]>(`/iac/config/agents/${id}/versions`).then((response) => response.data);
+export const createAgentVersion = (id: string, data: Partial<QualityAgent>) => http.post<QualityAgentVersion>(`/iac/config/agents/${id}/versions`, data).then((response) => response.data);
+export const rollbackAgentVersion = (id: string, versionNo: number) => http.post<QualityAgentVersion>(`/iac/config/agents/${id}/versions/${versionNo}/rollback`).then((response) => response.data);
+export const compareAgentVersions = (id: string, fromVersion: number, toVersion: number) => http.get<AgentVersionComparison>(`/iac/config/agents/${id}/versions/compare`, { params: { fromVersion, toVersion } }).then((response) => response.data);
 export const getAgentVersionEffect = (id: string, versionNo: number) => http.get<AgentEffectReport>(`/iqc/config/agents/${id}/versions/${versionNo}/effect`).then((response) => response.data);
-export const listSkills = () => http.get<IqcSkill[]>("/iqc/agent-assets/skills").then((response) => response.data);
-export const createSkill = (data: IqcSkillRequest) => http.post<IqcSkill>("/iqc/agent-assets/skills", data).then((response) => response.data);
-export const updateSkill = (id: string, data: IqcSkillRequest) => http.put<IqcSkill>(`/iqc/agent-assets/skills/${id}`, data).then((response) => response.data);
-export const enableSkill = (id: string) => http.post<IqcSkill>(`/iqc/agent-assets/skills/${id}/enable`).then((response) => response.data);
-export const disableSkill = (id: string) => http.post<IqcSkill>(`/iqc/agent-assets/skills/${id}/disable`).then((response) => response.data);
-export const listMcpServers = () => http.get<IqcMcpServer[]>("/iqc/agent-assets/mcps").then((response) => response.data);
-export const createMcpServer = (data: IqcMcpServerRequest) => http.post<IqcMcpServer>("/iqc/agent-assets/mcps", data).then((response) => response.data);
-export const updateMcpServer = (id: string, data: IqcMcpServerRequest) => http.put<IqcMcpServer>(`/iqc/agent-assets/mcps/${id}`, data).then((response) => response.data);
-export const enableMcpServer = (id: string) => http.post<IqcMcpServer>(`/iqc/agent-assets/mcps/${id}/enable`).then((response) => response.data);
-export const disableMcpServer = (id: string) => http.post<IqcMcpServer>(`/iqc/agent-assets/mcps/${id}/disable`).then((response) => response.data);
-export const listModelProfiles = () => http.get<IqcModelProfile[]>("/iqc/agent-assets/models").then((response) => response.data);
-export const createModelProfile = (data:IqcModelProfileRequest) => http.post<IqcModelProfile>("/iqc/agent-assets/models", data).then((response) => response.data);
-export const updateModelProfile = (id:string,data:IqcModelProfileRequest) => http.put<IqcModelProfile>(`/iqc/agent-assets/models/${id}`,data).then((response) => response.data);
-export const enableModelProfile = (id:string) => http.post<IqcModelProfile>(`/iqc/agent-assets/models/${id}/enable`).then((response) => response.data);
-export const disableModelProfile = (id:string) => http.post<IqcModelProfile>(`/iqc/agent-assets/models/${id}/disable`).then((response) => response.data);
-export const testModelProfile = (id:string) => http.post<ModelConnectionTestResult>(`/iqc/agent-assets/models/${id}/test`).then((response) => response.data);
+export const listSkills = () => http.get<IqcSkill[]>("/iac/agent-assets/skills").then((response) => response.data);
+export const createSkill = (data: IqcSkillRequest) => http.post<IqcSkill>("/iac/agent-assets/skills", data).then((response) => response.data);
+export const updateSkill = (id: string, data: IqcSkillRequest) => http.put<IqcSkill>(`/iac/agent-assets/skills/${id}`, data).then((response) => response.data);
+export const enableSkill = (id: string) => http.post<IqcSkill>(`/iac/agent-assets/skills/${id}/enable`).then((response) => response.data);
+export const disableSkill = (id: string) => http.post<IqcSkill>(`/iac/agent-assets/skills/${id}/disable`).then((response) => response.data);
+export const listMcpServers = () => http.get<IqcMcpServer[]>("/iac/agent-assets/mcps").then((response) => response.data);
+export const createMcpServer = (data: IqcMcpServerRequest) => http.post<IqcMcpServer>("/iac/agent-assets/mcps", data).then((response) => response.data);
+export const updateMcpServer = (id: string, data: IqcMcpServerRequest) => http.put<IqcMcpServer>(`/iac/agent-assets/mcps/${id}`, data).then((response) => response.data);
+export const enableMcpServer = (id: string) => http.post<IqcMcpServer>(`/iac/agent-assets/mcps/${id}/enable`).then((response) => response.data);
+export const disableMcpServer = (id: string) => http.post<IqcMcpServer>(`/iac/agent-assets/mcps/${id}/disable`).then((response) => response.data);
+export interface ModelAttemptStats {
+  route: "primary" | "fallback";
+  outcome: "success" | "error" | "empty";
+  count: number;
+  meanMillis: number;
+}
+export const getModelAttemptStats = () =>
+  http.get<ModelAttemptStats[]>("/iac/agent-assets/models/monitoring").then(response => response.data);
+export const listModelProfiles = () => http.get<IqcModelProfile[]>("/iac/agent-assets/models").then((response) => response.data);
+export const createModelProfile = (data:IqcModelProfileRequest) => http.post<IqcModelProfile>("/iac/agent-assets/models", data).then((response) => response.data);
+export const updateModelProfile = (id:string,data:IqcModelProfileRequest) => http.put<IqcModelProfile>(`/iac/agent-assets/models/${id}`,data).then((response) => response.data);
+export const enableModelProfile = (id:string) => http.post<IqcModelProfile>(`/iac/agent-assets/models/${id}/enable`).then((response) => response.data);
+export const disableModelProfile = (id:string) => http.post<IqcModelProfile>(`/iac/agent-assets/models/${id}/disable`).then((response) => response.data);
+export const testModelProfile = (id:string) => http.post<ModelConnectionTestResult>(`/iac/agent-assets/models/${id}/test`).then((response) => response.data);
 export const listRules = () => http.get<QualityRule[]>("/iqc/config/rules").then((response) => response.data);
 export const createRule = (data: Partial<QualityRule>) => http.post<QualityRule>("/iqc/config/rules", data).then((response) => response.data);
 export const submitRule = (id: string) => http.post<QualityRule>(`/iqc/config/rules/${id}/submit`).then((response) => response.data);
@@ -71,3 +79,25 @@ export const createRuleSet = (data:QualityRuleSetRequest) => http.post<QualityRu
 export const submitRuleSet = (id:string) => http.post<QualityRuleSet>(`/iqc/config/rule-sets/${id}/submit`).then(response=>response.data);
 export const approveRuleSet = (id:string) => http.post<QualityRuleSet>(`/iqc/config/rule-sets/${id}/approve`).then(response=>response.data);
 export const rejectRuleSet = (id:string) => http.post<QualityRuleSet>(`/iqc/config/rule-sets/${id}/reject`).then(response=>response.data);
+
+export interface RuntimeMonitoringRow {
+  asset: string;
+  version: string;
+  stats: Partial<Record<"count" | "success" | "inputTokens" | "outputTokens" | "meanMillis" | "p95Millis" | "completeUsage" | "attempts" | "fallback", number>>;
+}
+
+export interface RuntimeMonitoringReport {
+  rows: RuntimeMonitoringRow[];
+  points: Array<{ time: number; value: number | null }>;
+}
+
+export interface RuntimeMonitoringFilters {
+  kind: "model" | "agent";
+  window: "1h" | "24h" | "7d";
+  source: "business" | "debug" | "connection" | "all";
+  trend: "count" | "tokens" | "p95Millis";
+}
+
+export const getRuntimeMonitoring = (params: RuntimeMonitoringFilters) =>
+  http.get<RuntimeMonitoringReport>("/iac/agent-assets/models/monitoring", { params: { view: "runtime", ...params } })
+    .then(response => response.data);

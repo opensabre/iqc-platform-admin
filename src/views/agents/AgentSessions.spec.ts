@@ -13,7 +13,7 @@ async function settle() { for (let i = 0; i < 10; i++) { await Promise.resolve()
 function mount() {
   host = document.createElement("div"); document.body.append(host);
   app = createApp({ setup: () => () => h(AgentSessions, { open: open.value, agentId: agentId.value, agentName: "助手", embedded: embedded.value }) });
-  for (const name of ["ADrawer", "ASpace", "ATag", "AModal", "ASpin"]) app.component(name, pass);
+  for (const name of ["ADrawer", "ASpace", "ATag", "AModal", "ASpin", "AEmpty"]) app.component(name, pass);
   app.component("AButton", defineComponent({ setup(_, { slots, attrs }) { return () => h("button", attrs, slots.default?.()); } }));
   app.component("AInput", defineComponent({ props: ["value"], emits: ["update:value"], setup(props, { attrs, emit }) { return () => h("input", { ...attrs, value: props.value, onInput: (e: Event) => emit("update:value", (e.target as HTMLInputElement).value) }); } }));
   app.component("ATable", defineComponent({ props: ["dataSource"], setup(props, { slots }) {
@@ -40,6 +40,9 @@ describe("agent session history", () => {
     const input = host.querySelector('input[placeholder="会话标题"]') as HTMLInputElement;
     input.value = "售后"; input.dispatchEvent(new Event("input")); await settle();
     [...host.querySelectorAll("button")].find(b => b.textContent === "查询")!.click(); await settle();
+    expect(listAgentSessions).toHaveBeenLastCalledWith("agent-1", expect.objectContaining({ title: "售后", current: 1 }));
+    input.value = "尚未提交"; input.dispatchEvent(new Event("input")); await settle();
+    [...host.querySelectorAll("button")].find(b => b.textContent === "刷新结果")!.click(); await settle();
     expect(listAgentSessions).toHaveBeenLastCalledWith("agent-1", expect.objectContaining({ title: "售后", current: 1 }));
     expect(host.textContent).not.toContain("删除"); expect(getAgentSession).not.toHaveBeenCalled();
   });
