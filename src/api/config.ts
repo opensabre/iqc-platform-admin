@@ -14,7 +14,13 @@ export interface SkillPackageDetail {
   description: string;
   metadata: Record<string, unknown>;
   skillMarkdown: string;
-  files: { path: string; size: number; directory: boolean }[];
+  files: {
+    path: string;
+    size: number;
+    directory: boolean;
+    text?: string | null;
+    previewStatus?: "TOO_LARGE" | "PACKAGE_LIMIT" | "BINARY" | null;
+  }[];
   versionNo: number;
 }
 export interface IqcMcpServer { id: string; name: string; code: string; description?: string; transport: string; endpoint: string; authType: string; secretRef?: string; timeoutSeconds: number; allowedToolsJson?: string; status: "ENABLED" | "DISABLED"; healthStatus: string; versionNo: number; }
