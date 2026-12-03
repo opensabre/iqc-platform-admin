@@ -149,7 +149,7 @@ onMounted(refresh);
     </a-table>
   </a-card>
   <a-modal v-model:open="importOpen" title="导入 Skill" width="min(900px, calc(100vw - 32px))"
-    :styles="{ body: { maxHeight: '65vh', overflowY: 'auto' } }" :mask-closable="!importPending"
+    :body-style="{ maxHeight: '65vh', overflowY: 'auto' }" :mask-closable="!importPending"
     :keyboard="!importPending" :closable="!importPending">
     <a-upload-dragger accept=".zip,application/zip" :before-upload="() => false" :max-count="1"
       :show-upload-list="false" :disabled="Boolean(importPending)" @change="selectArchive">
@@ -164,8 +164,8 @@ onMounted(refresh);
       <a-button type="primary" :disabled="!preview || importPending === 'preview'" :loading="importPending === 'commit'" @click="submitArchive('commit')">确认导入</a-button>
     </template>
   </a-modal>
-  <a-modal v-model:open="detailOpen" title="Skill 详情" :footer="null" width="min(900px, calc(100vw - 32px))"
-    :styles="{ body: { maxHeight: '65vh', overflowY: 'auto' } }">
+  <a-modal v-model:open="detailOpen" title="Skill 详情" :footer="null" centered width="min(1440px, calc(100vw - 32px))"
+    :body-style="{ maxHeight: '82dvh', overflowY: 'auto' }">
     <a-spin v-if="detailPending" tip="正在加载 Skill 详情">
       <div class="detail-loading" />
     </a-spin>
