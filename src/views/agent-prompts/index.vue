@@ -130,17 +130,17 @@ onMounted(refresh);
     <div><h2>提示词管理</h2><p>维护可复用的系统提示词，供智能体草稿选用。</p></div>
     <a-button v-if="can('iac:prompt:create')" type="primary" @click="openEditor()">新建提示词</a-button>
   </section>
-  <a-space class="toolbar" wrap>
-    <a-input-search v-model:value="search" allow-clear placeholder="搜索名称、编码或说明" aria-label="搜索提示词" />
-    <a-select v-model:value="status" aria-label="提示词状态" style="width: 120px">
-      <a-select-option value="">全部状态</a-select-option>
-      <a-select-option value="ENABLED">已启用</a-select-option>
-      <a-select-option value="DISABLED">已停用</a-select-option>
-    </a-select>
-    <a-button :loading="loading" @click="refresh">刷新</a-button>
-  </a-space>
-  <a-alert v-if="loadFailed" type="error" show-icon message="提示词加载失败，请刷新重试。" />
   <a-card :bordered="false">
+    <div class="toolbar" role="group" aria-label="查询条件">
+      <a-input-search class="filter-search" v-model:value="search" allow-clear placeholder="搜索名称、编码或说明" aria-label="搜索提示词" />
+      <a-select v-model:value="status" aria-label="提示词状态" class="filter-status">
+        <a-select-option value="">全部状态</a-select-option>
+        <a-select-option value="ENABLED">已启用</a-select-option>
+        <a-select-option value="DISABLED">已停用</a-select-option>
+      </a-select>
+      <a-button :loading="loading" @click="refresh">刷新</a-button>
+    </div>
+    <a-alert v-if="loadFailed" class="load-error" type="error" show-icon message="提示词加载失败，请刷新重试。" />
     <a-table :data-source="filtered" :loading="loading" :pagination="{ pageSize: 10 }" :scroll="{ x: 760 }" row-key="id">
       <a-table-column title="名称" data-index="name" />
       <a-table-column title="编码" data-index="code" />
@@ -186,7 +186,16 @@ onMounted(refresh);
 </template>
 
 <style scoped>
-.toolbar { margin-bottom: 16px; }
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.filter-search { flex: 1 1 240px; min-width: 0; max-width: 360px; }
+.filter-status { width: 160px; max-width: 100%; }
+.load-error { margin-bottom: 16px; }
 .history-scroll { max-height: 60vh; overflow: auto; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 </style>

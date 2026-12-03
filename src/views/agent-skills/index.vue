@@ -118,15 +118,15 @@ onMounted(refresh);
     <div><h2>Skills 管理</h2><p>导入和查看智能体使用的 Skill 目录包。</p></div>
     <a-button v-if="can('iqc:skill:manage')" type="primary" @click="openImport">导入 Skill</a-button>
   </section>
-  <a-space class="filters" wrap>
-    <a-input-search v-model:value="search" allow-clear placeholder="搜索名称、说明" />
-    <a-select v-model:value="statusFilter" style="width: 160px">
-      <a-select-option value="">全部状态</a-select-option>
-      <a-select-option value="ENABLED">启用</a-select-option>
-      <a-select-option value="DISABLED">停用</a-select-option>
-    </a-select>
-  </a-space>
   <a-card :bordered="false">
+    <div class="filters" role="group" aria-label="查询条件">
+      <a-input-search class="filter-search" v-model:value="search" allow-clear placeholder="搜索名称、说明" />
+      <a-select v-model:value="statusFilter" class="filter-status">
+        <a-select-option value="">全部状态</a-select-option>
+        <a-select-option value="ENABLED">启用</a-select-option>
+        <a-select-option value="DISABLED">停用</a-select-option>
+      </a-select>
+    </div>
     <a-table :data-source="filteredItems" :loading="loading" row-key="id" :pagination="{ pageSize: 10 }" :scroll="{ x: 900 }">
       <a-table-column title="名称" data-index="name" :width="180" />
       <a-table-column title="说明" data-index="description" />
@@ -175,7 +175,16 @@ onMounted(refresh);
 </template>
 
 <style scoped>
-.filters, .package-preview { margin-bottom: 16px; }
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.filter-search { flex: 1 1 240px; min-width: 0; max-width: 360px; }
+.filter-status { width: 160px; max-width: 100%; }
+.package-preview { margin-bottom: 16px; }
 .package-preview { margin-top: 16px; }
 .detail-loading { min-height: 100px; }
 </style>
