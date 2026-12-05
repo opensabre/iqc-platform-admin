@@ -71,6 +71,7 @@ export const createModelProfile = (data:IqcModelProfileRequest) => http.post<Iqc
 export const updateModelProfile = (id:string,data:IqcModelProfileRequest) => http.put<IqcModelProfile>(`/iac/agent-assets/models/${id}`,data).then((response) => response.data);
 export const enableModelProfile = (id:string) => http.post<IqcModelProfile>(`/iac/agent-assets/models/${id}/enable`).then((response) => response.data);
 export const disableModelProfile = (id:string) => http.post<IqcModelProfile>(`/iac/agent-assets/models/${id}/disable`).then((response) => response.data);
+export const deleteModelProfile = (id:string) => http.delete<void>(`/iac/agent-assets/models/${id}`);
 export const testModelProfile = (id:string) => http.post<ModelConnectionTestResult>(`/iac/agent-assets/models/${id}/test`).then((response) => response.data);
 export const listRules = () => http.get<QualityRule[]>("/iqc/config/rules").then((response) => response.data);
 export const createRule = (data: Partial<QualityRule>) => http.post<QualityRule>("/iqc/config/rules", data).then((response) => response.data);
