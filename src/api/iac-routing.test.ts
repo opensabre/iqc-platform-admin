@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import http from "./http";
 import { listAgents, listAgentVersions, listModelProfiles, getModelAttemptStats, getRuntimeMonitoring, listMcpServers, listSkills, getSkillVersion, importSkillPackage, getAgentVersionEffect, listRules } from "./config";
-import { queryAgentSessions, listAgentSessions, getAgentSession } from "./agent-sessions";
+import { queryAgentSessions, listAgentSessions, getAgentSession, queryAgentFailures } from "./agent-sessions";
 vi.mock("./http", () => ({ default: { get: vi.fn().mockResolvedValue({ data: [] }), post: vi.fn().mockResolvedValue({ data: {} }) } }));
 
 describe("existing frontend routes to each backend owner", () => {
@@ -28,9 +28,14 @@ describe("existing frontend routes to each backend owner", () => {
     expect(http.get).toHaveBeenCalledWith("/iac/agent-assets/skills/skill-id/versions/2");
   });
   it("reuses the model monitoring permission route for historical runtime reports", async () => {
-    const filters = { kind: "agent", window: "24h", source: "debug", trend: "tokens" } as const;
+    const filters = { kind: "agent", window: "24h", source: "debug", trend: "tokens", agentId: "agent-1", version: 2 } as const;
     await getRuntimeMonitoring(filters);
     expect(http.get).toHaveBeenCalledWith("/iac/agent-assets/models/monitoring", { params: { view: "runtime", ...filters } });
+  });
+  it("loads scoped failure records using the existing execution permission route", async () => {
+    const filters = { failureWindow: "7d", source: "business", agentId: "agent-1", version: 2, current: 2, size: 10 } as const;
+    await queryAgentFailures(filters);
+    expect(http.get).toHaveBeenCalledWith("/iac/config/agent-sessions/executions", { params: filters });
   });
   it("queries global and agent-specific histories through IAC", async () => {
     const filters = { current: 1, size: 20, owner: "alice" };

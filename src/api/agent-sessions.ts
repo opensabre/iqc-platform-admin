@@ -19,6 +19,15 @@ export interface AgentSessionDetail { session: AgentSession; messages: AgentSess
 export interface AgentExecutionPage { records: AgentExecution[]; current: number; size: number; total: number; }
 export const queryAgentExecutions = (params: { requestId?: string; businessReference?: string; current: number; size: number }) =>
   http.get<AgentExecutionPage>("/iac/config/agent-sessions/executions", { params }).then(response => response.data);
+export interface AgentFailure {
+  requestId: string; source: string; agentId?: string; versionNo?: number;
+  errorCode?: string; durationMs?: number; startedTime: string;
+}
+export interface AgentFailurePage { records: AgentFailure[]; current: number; size: number; total: number; }
+export const queryAgentFailures = (params: {
+  failureWindow: "1h" | "24h" | "7d"; source: "all" | "business" | "debug";
+  agentId?: string; version?: number; current: number; size: number;
+}) => http.get<AgentFailurePage>("/iac/config/agent-sessions/executions", { params }).then(response => response.data);
 export interface AgentSessionPage { records: AgentSession[]; current: number; size: number; total: number; }
 export interface AgentSessionFilters {
   current: number; size: number; agentId?: string; sessionId?: string; versionNo?: number; source?: string; executionStatus?: string; caller?: string; title?: string; owner?: string; startedFrom?: string; startedTo?: string;

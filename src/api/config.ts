@@ -102,19 +102,25 @@ export const rejectRuleSet = (id:string) => http.post<QualityRuleSet>(`/iqc/conf
 export interface RuntimeMonitoringRow {
   asset: string;
   version: string;
-  stats: Partial<Record<"count" | "success" | "inputTokens" | "outputTokens" | "meanMillis" | "p95Millis" | "completeUsage" | "attempts" | "fallback", number>>;
+  stats: Partial<Record<"count" | "success" | "errors" | "inputTokens" | "outputTokens" | "meanMillis" | "p95Millis" | "completeUsage" | "attempts" | "fallback", number>>;
 }
+
+export interface RuntimeMonitoringPoint { time: number; value: number | null }
 
 export interface RuntimeMonitoringReport {
   rows: RuntimeMonitoringRow[];
-  points: Array<{ time: number; value: number | null }>;
+  totals?: RuntimeMonitoringRow["stats"] & { targets?: number; targetsUp?: number };
+  points: RuntimeMonitoringPoint[];
+  trends?: Partial<Record<RuntimeMonitoringFilters["trend"], RuntimeMonitoringPoint[]>>;
 }
 
 export interface RuntimeMonitoringFilters {
   kind: "model" | "agent";
   window: "1h" | "24h" | "7d";
   source: "business" | "debug" | "connection" | "all";
-  trend: "count" | "tokens" | "p95Millis";
+  trend: "count" | "errors" | "tokens" | "inputTokens" | "outputTokens" | "meanMillis" | "p95Millis";
+  agentId?: string;
+  version?: number;
 }
 
 export const getRuntimeMonitoring = (params: RuntimeMonitoringFilters) =>

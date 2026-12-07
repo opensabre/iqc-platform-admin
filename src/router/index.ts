@@ -30,6 +30,7 @@ const routes: RouteRecordRaw[] = [
       { path: "agent-prompts", component: () => import("@/views/agent-prompts/index.vue"), meta: { title: "提示词管理", permission: "iac:prompt:list" } },
       { path: "agent-skills", component: () => import("@/views/agent-skills/index.vue"), meta: { title: "Skills 管理", permission: "iqc:skill:view" } },
       { path: "agent-mcps", component: () => import("@/views/agent-mcps/index.vue"), meta: { title: "MCP管理", permission: "iqc:mcp:view" } },
+      { path: "agent-monitoring", component: () => import("@/views/agent-models/ModelMonitoring.vue"), props: { agentOnly: true }, meta: { title: "智能体监控", permission: "iqc:model:view" } },
       { path: "agent-models", component: () => import("@/views/agent-models/index.vue"), meta: { title: "模型管理", permission: "iqc:model:view" } },
       { path: "rules", redirect: "/rules/library" },
       { path: "rules/library", component: () => import("@/views/rules/index.vue"), meta: { title: "规则库", permission: "iqc:rule:view", ruleView: "library" } },

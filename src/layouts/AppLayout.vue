@@ -44,6 +44,7 @@ const menuItems: MenuItem[] = [
     { key: "agent-integrations", path: "/agent-integrations", label: "智能体接入", permission: "iqc:agent:view" },
     { key: "agent-prompts", path: "/agent-prompts", label: "提示词管理", permission: "iac:prompt:list" },
     { key: "agent-skills", path: "/agent-skills", label: "Skills 管理", permission: "iqc:skill:view" },
+    { key: "agent-monitoring", path: "/agent-monitoring", label: "智能体监控", permission: "iqc:model:view" },
     { key: "agent-models", path: "/agent-models", label: "模型管理", permission: "iqc:model:view" },
     { key: "agent-mcps", path: "/agent-mcps", label: "MCP管理", permission: "iqc:mcp:view" },
   ] },
@@ -86,10 +87,10 @@ function fromAuthorized(item: AuthorizedMenu): MenuItem | null {
   const path = localPath(item.href);
   const isMenu = item.type === "MENU" || children.length > 0;
   if (!isMenu || (!path && children.length === 0)) return null;
-  const agentPaths = ["/agents", "/agent-sessions", "/agent-applications", "/agent-models", "/agent-mcps", "/agent-skills", "/agent-integrations", "/agent-prompts"];
+  const agentPaths = ["/agents", "/agent-monitoring", "/agent-sessions", "/agent-applications", "/agent-models", "/agent-mcps", "/agent-skills", "/agent-integrations", "/agent-prompts"];
   if (children.some(child => child.path === "/agents")) {
     const agentItems = menuItems.find(menu => menu.key === "agents")?.children ?? [];
-    for (const item of agentItems.filter(item => item.key === "agent-sessions" || item.key === "agent-integrations")) {
+    for (const item of agentItems.filter(item => ["agent-monitoring", "agent-sessions", "agent-integrations"].includes(item.key))) {
       if (!children.some(child => child.path === item.path)) children.push(item);
     }
   }
