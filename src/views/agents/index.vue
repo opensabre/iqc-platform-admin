@@ -2,9 +2,9 @@
 import { listPrompts, type AgentPrompt } from "@/api/agent-prompts";
 import AgentAssetHistory from "@/components/AgentAssetHistory.vue";
 import { computed, onMounted, ref } from "vue";
-import { message } from "ant-design-vue";
+import { message, Modal } from "ant-design-vue";
 import { useRouter } from "vue-router";
-import { approveAgent, createAgent, createAgentVersion, disableAgent, listAgents, listMcpServers, listModelProfiles, listSkills, rejectAgent, submitAgent, type AgentRuntimeConfig, type IqcMcpServer, type IqcModelProfile, type IqcSkill, type QualityAgent } from "@/api/config";
+import { approveAgent, createAgent, createAgentVersion, deleteAgent, disableAgent, listAgents, listMcpServers, listModelProfiles, listSkills, rejectAgent, submitAgent, type AgentRuntimeConfig, type IqcMcpServer, type IqcModelProfile, type IqcSkill, type QualityAgent } from "@/api/config";
 import AgentTestChat from "./AgentTestChat.vue";
 import AgentSessions from "./AgentSessions.vue";
 import DictTag from "@/components/DictTag.vue";
@@ -110,6 +110,24 @@ async function save() {
   } catch { message.error("保存失败，请确认所选模型、MCP 和 Skill 仍处于启用状态"); }
   finally { saving.value = false; }
 }
+function removeAgent(agent: QualityAgent) {
+  Modal.confirm({
+    title: "删除智能体",
+    content: `确定删除“${agent.name}”吗？智能体将从列表移除，历史版本和调用记录会保留。`,
+    okText: "删除",
+    okType: "danger",
+    async onOk() {
+      try {
+        await deleteAgent(agent.id);
+        agents.value = agents.value.filter(item => item.id !== agent.id);
+        message.success("智能体已删除");
+      } catch (error) {
+        message.error(error instanceof Error ? error.message : "删除智能体失败");
+      }
+    },
+  });
+}
+
 async function action(id: string, type: string) { try { if (type === "submit") await submitAgent(id); if (type === "approve") await approveAgent(id); if (type === "reject") await rejectAgent(id); if (type === "disable") await disableAgent(id); await refresh(); } catch { message.error("操作失败"); } }
 onMounted(() => void refresh());
 </script>
@@ -117,7 +135,7 @@ onMounted(() => void refresh());
 <template>
   <section class="page-intro"><div><span class="section-kicker">AGENT WORKSHOP</span><h2>智能体列表</h2><p>通过向导关联模型、MCP 与 Skill，所有变更纳入版本审批。</p></div><a-button v-if="can('iqc:agent:manage')" type="primary" @click="createNew">创建 Agent</a-button></section>
   <a-space style="margin-bottom:16px" wrap><a-input-search v-model:value="search" allow-clear placeholder="搜索名称、编码、说明"/><a-select v-model:value="statusFilter" style="width:160px"><a-select-option value="">全部状态</a-select-option><a-select-option value="DRAFT">草稿</a-select-option><a-select-option value="PENDING_APPROVAL">待审批</a-select-option><a-select-option value="PUBLISHED">已发布</a-select-option><a-select-option value="DISABLED">停用</a-select-option></a-select></a-space>
-  <a-card :bordered="false"><a-table :data-source="filteredItems" :pagination="{pageSize:10}" row-key="id"><a-table-column title="名称" data-index="name"/><a-table-column title="编码" data-index="code"/><a-table-column title="版本" data-index="versionNo"/><a-table-column title="状态" data-index="status"><template #default="{record}"><DictTag code="iac_agent_status" :value="record.status" :fallback="record.status" tag/></template></a-table-column><a-table-column title="操作" :width="430"><template #default="{record}"><a-button type="link" @click="edit(record)">{{can('iqc:agent:manage') ? '配置' : '查看'}}</a-button><a-button v-if="can('iqc:agent:view')" type="link" @click="openSessions(record)">会话管理</a-button><RouterLink v-if="can('iqc:model:view')" :to="{ path: '/agent-monitoring', query: { agentId: record.id } }">监控</RouterLink><AgentAssetHistory :asset-id="record.id" kind="agent" @changed="refresh"/><a-button v-if="can('iqc:agent:manage')" type="link" @click="openChat(record.configJson || '', `${record.name} · V${record.versionNo}`, record.id, record.versionNo)">测试聊天</a-button><a-button v-if="record.status==='DRAFT'&&can('iqc:agent:submit')" type="link" @click="action(record.id,'submit')">提交</a-button><a-button v-if="record.status==='PENDING_APPROVAL'&&can('iqc:agent:approve')" type="link" @click="action(record.id,'approve')">通过</a-button><a-button v-if="record.status==='PENDING_APPROVAL'&&can('iqc:agent:approve')" type="link" danger @click="action(record.id,'reject')">驳回</a-button><a-button v-if="record.status==='PUBLISHED'&&can('iqc:agent:disable')" type="link" danger @click="action(record.id,'disable')">停用</a-button></template></a-table-column></a-table></a-card>
+  <a-card :bordered="false"><a-table :data-source="filteredItems" :pagination="{pageSize:10}" row-key="id"><a-table-column title="名称" data-index="name"/><a-table-column title="编码" data-index="code"/><a-table-column title="版本" data-index="versionNo"/><a-table-column title="状态" data-index="status"><template #default="{record}"><DictTag code="iac_agent_status" :value="record.status" :fallback="record.status" tag/></template></a-table-column><a-table-column title="操作" :width="430"><template #default="{record}"><a-button type="link" @click="edit(record)">{{can('iqc:agent:manage') ? '配置' : '查看'}}</a-button><a-button v-if="can('iqc:agent:view')" type="link" @click="openSessions(record)">会话管理</a-button><RouterLink v-if="can('iqc:model:view')" :to="{ path: '/agent-monitoring', query: { agentId: record.id } }">监控</RouterLink><AgentAssetHistory :asset-id="record.id" kind="agent" @changed="refresh"/><a-button v-if="can('iqc:agent:manage')" type="link" @click="openChat(record.configJson || '', `${record.name} · V${record.versionNo}`, record.id, record.versionNo)">测试聊天</a-button><a-button v-if="record.status==='DRAFT'&&can('iqc:agent:submit')" type="link" @click="action(record.id,'submit')">提交</a-button><a-button v-if="record.status==='PENDING_APPROVAL'&&can('iqc:agent:approve')" type="link" @click="action(record.id,'approve')">通过</a-button><a-button v-if="record.status==='PENDING_APPROVAL'&&can('iqc:agent:approve')" type="link" danger @click="action(record.id,'reject')">驳回</a-button><a-button v-if="record.status==='PUBLISHED'&&can('iqc:agent:disable')" type="link" danger @click="action(record.id,'disable')">停用</a-button><a-button v-if="['DRAFT', 'DISABLED'].includes(record.status) && (can('iac:agent:delete') || can('iqc:agent:disable'))" type="link" danger @click="removeAgent(record)">删除</a-button></template></a-table-column></a-table></a-card>
 
   <a-modal v-model:open="modalOpen" :title="selected?`配置智能体：${selected.name}`:'创建 Agent'" width="min(860px, calc(100vw - 32px))" :styles="{body:{maxHeight:'calc(100vh - 190px)',overflowY:'auto',overflowX:'hidden'}}" :confirm-loading="saving">
     <a-steps :current="currentStep" :items="activeSteps" size="small" class="agent-wizard-steps"/>
