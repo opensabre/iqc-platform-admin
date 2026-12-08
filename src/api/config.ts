@@ -37,6 +37,7 @@ export const createAgent = (data: Partial<QualityAgent>) => http.post<QualityAge
 export const submitAgent = (id: string) => http.post<QualityAgent>(`/iac/config/agents/${id}/submit`).then((response) => response.data);
 export const approveAgent = (id: string) => http.post<QualityAgent>(`/iac/config/agents/${id}/approve`).then((response) => response.data);
 export const rejectAgent = (id: string) => http.post<QualityAgent>(`/iac/config/agents/${id}/reject`).then((response) => response.data);
+export const deleteAgent = (id: string) => http.delete<void>(`/iac/config/agents/${encodeURIComponent(id)}`);
 export const disableAgent = (id: string) => http.post<QualityAgent>(`/iac/config/agents/${id}/disable`).then((response) => response.data);
 export const listAgentVersions = (id: string) => http.get<QualityAgentVersion[]>(`/iac/config/agents/${id}/versions`).then((response) => response.data);
 export const createAgentVersion = (id: string, data: Partial<QualityAgent>) => http.post<QualityAgentVersion>(`/iac/config/agents/${id}/versions`, data).then((response) => response.data);
