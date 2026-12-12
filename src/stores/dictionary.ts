@@ -9,9 +9,9 @@ export const useDictionaryStore = defineStore("iqc-dictionary", () => {
   const dictionaries = ref<Record<string, DictionaryItem[]>>({});
   const loadingCodes = ref<string[]>([]);
 
-  /** 按需加载尚未进入状态的字典；同一批次由 API 缓存负责请求合并。 */
+  /** 按需加载字典；API 缓存负责有效期和请求合并。 */
   async function load(codes: string[]) {
-    const missing = [...new Set(codes)].filter((code) => !dictionaries.value[code] && !loadingCodes.value.includes(code));
+    const missing = [...new Set(codes)].filter((code) => !loadingCodes.value.includes(code));
     if (!missing.length) return;
     loadingCodes.value = [...loadingCodes.value, ...missing];
     try {
